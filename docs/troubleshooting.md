@@ -13,7 +13,7 @@ Start with the [FAQ](/faq) for setup, discovery, layout, and saving explanations
 | Project is missing after container recreation | Projects are in browser storage, not `/config` or appdata. Return to the same browser origin or import saved JSON. |
 | “Not saved — storage unavailable” | Allow site storage, leave private mode, and check the browser's storage quota or policy. If the project is still open, download JSON right away. |
 | Another-tab conflict banner | Download the project in the current tab first. Then choose **Keep my edits** or **Load saved version** based on which copy you want. |
-| Import rejected | Make sure it is valid Homelab Atlas schema-version-6 JSON, or schema version 1 through 5 for migration, no larger than 2 MB. Unknown keys, duplicate or unsafe IDs, unknown logo IDs, and bad references are rejected. |
+| Import rejected | Make sure it is valid Homelab Atlas schema-version-7 JSON, or schema version 1 through 6 for migration, no larger than 2 MB. Unknown keys, duplicate or unsafe IDs, unknown logo IDs, and bad references are rejected. |
 | Custom logo upload rejected | Use a PNG, JPG, WebP, or safe SVG no larger than 2 MB, 4096px per side, or 16 million pixels. Active or externally loaded SVG content is rejected. |
 | Port 8080 already in use | Stop the conflicting service or use a different local port as shown below. |
 | Released container does not start | Run `docker compose -f compose.release.yaml config`, then use the same `-f compose.release.yaml` argument with `pull`, `ps`, and `logs atlas`. Also confirm the GHCR package is public. |

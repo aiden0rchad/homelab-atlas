@@ -116,6 +116,8 @@ func TestVersionedStaticAssets(t *testing.T) {
 		{"app.js", "text/javascript"},
 		{"styles.css", "text/css"},
 		{"model.js", "text/javascript"},
+		{"dashboard.js", "text/javascript"},
+		{"dashboard.css", "text/css"},
 	} {
 		source, err := fs.ReadFile(embeddedFiles, "public/"+item.name)
 		if err != nil {
@@ -135,6 +137,27 @@ func TestVersionedStaticAssets(t *testing.T) {
 		if response := request(server, http.MethodGet, target, nil, nil); response.Code != http.StatusNotFound {
 			t.Errorf("unsafe asset path %q returned %d", target, response.Code)
 		}
+	}
+}
+
+func TestDashboardPage(t *testing.T) {
+	server := testAtlasServer(t)
+	for _, target := range []string{"/dashboard", "/dashboard/", "/dashboard.html"} {
+		response := request(server, http.MethodGet, target, nil, nil)
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s returned %d", target, response.Code)
+		}
+		body := response.Body.String()
+		if strings.Count(body, server.assetPrefix) != 2 ||
+			!strings.Contains(body, `href="`+server.assetPrefix+`dashboard.css"`) ||
+			!strings.Contains(body, `src="`+server.assetPrefix+`dashboard.js"`) ||
+			strings.Contains(body, `href="/dashboard.css"`) || strings.Contains(body, `src="/dashboard.js"`) {
+			t.Errorf("%s does not reference one versioned asset prefix: prefix=%q body=%s", target, server.assetPrefix, body)
+		}
+	}
+	index := request(server, http.MethodGet, "/", nil, nil)
+	if !strings.Contains(index.Body.String(), `href="/dashboard"`) {
+		t.Error("editor does not link to the dashboard")
 	}
 }
 

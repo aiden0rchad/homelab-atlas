@@ -43,6 +43,8 @@ You can upload PNG, JPG, WebP, or SVG logos up to 2 MB, preview their contrast b
 
 **Discover devices** guides you through **Choose → Find → Review** for Docker apps, network devices, or a saved Docker JSON/Nmap XML scan. Nothing scans automatically, every result starts unchecked, and **Add selected to diagram** is one undoable change that preserves existing card positions. See the [discovery guide](https://aiden0rchad.github.io/homelab-atlas/discovery).
 
+The **Dashboard** button opens a launcher view of the diagram at `/dashboard`. It shows the project autosaved in this browser, or the example project when nothing is saved, and refreshes when that saved project changes. Add an optional **Link** to a network node, device, or app in the inspector to make its dashboard tile open that address in a new tab. The page never edits the project; use **Edit diagram** to go back to the editor.
+
 The [editor guide](https://aiden0rchad.github.io/homelab-atlas/editor) covers the controls, and the [networking guide](https://aiden0rchad.github.io/homelab-atlas/networking) explains connections and VLANs.
 
 ## Loading a shared project from the server

@@ -1,6 +1,6 @@
 import { LOGOS, customLogoEntries, logoById, logoDataUri, logoPlate, networkLogoId, searchLogos } from './catalog.js';
 import {
-  LIMITS, emptyProject, layoutProject, parseProject, removeDevice, removeGroup, removeNetwork, removeService, resetAutoLayout,
+  LIMITS, emptyProject, layoutProject, linkIsValid, parseProject, removeDevice, removeGroup, removeNetwork, removeService, resetAutoLayout,
   renderProject, sampleProject, setManualCard, uid, validateProject,
 } from './model.js';
 import { createExportSnapshot } from './export.js';
@@ -66,6 +66,7 @@ function icon(name) {
     close: '<path d="m5 5 10 10M15 5 5 15"/>',
     up: '<path d="m5 12 5-5 5 5"/>',
     down: '<path d="m5 8 5 5 5-5"/>',
+    link: '<path d="M9 11.5 11.5 9M8.2 12.3l-1.4 1.4a2.8 2.8 0 0 0 4 4l1.4-1.4M11.8 7.7l1.4-1.4a2.8 2.8 0 0 1 4 4l-1.4 1.4"/>',
   };
   return `<svg viewBox="0 0 20 20" aria-hidden="true">${paths[name]}</svg>`;
 }
@@ -404,8 +405,8 @@ function renderInspector() {
       return `<div class="network-logo-field"><span>${label}</span><button type="button" data-network-logo="${field}" aria-haspopup="dialog" aria-label="Choose ${label.toLowerCase()}: ${escapeHtml(text)}">${thumbnail}<span>${escapeHtml(text)}</span></button></div>`;
     };
     const networkIcon = networkLogoId(network);
-    root.innerHTML = `<div class="inspector-head"><div class="inspector-identity"><img class="inspector-logo ${logoPlateClass(networkIcon)}" alt="" src="${logoSource(networkIcon)}"><div><span class="eyebrow">Network node</span><h2>${escapeHtml(network.name)}</h2></div></div></div><div class="inspector-actions"><button data-delete-network class="danger">Delete</button></div><section class="inspector-section"><h3>Identity</h3><label>Name<input data-network="name" maxlength="120"></label><div class="form-grid"><label>Kind<input data-network="kind" maxlength="120"></label><label>Accent<input data-network="accent" type="color"></label></div>${logoChoice('icon', 'Logo')}${logoChoice('secondaryIcon', 'Secondary logo')}<p class="help">Add a secondary logo for an optional backup provider in the same node.</p></section>`;
-    for (const key of ['name', 'kind', 'accent']) root.querySelector(`[data-network=${key}]`).value = network[key];
+    root.innerHTML = `<div class="inspector-head"><div class="inspector-identity"><img class="inspector-logo ${logoPlateClass(networkIcon)}" alt="" src="${logoSource(networkIcon)}"><div><span class="eyebrow">Network node</span><h2>${escapeHtml(network.name)}</h2></div></div></div><div class="inspector-actions"><button data-delete-network class="danger">Delete</button></div><section class="inspector-section"><h3>Identity</h3><label>Name<input data-network="name" maxlength="120"></label><div class="form-grid"><label>Kind<input data-network="kind" maxlength="120"></label><label>Accent<input data-network="accent" type="color"></label></div><label>Link <span class="muted">Optional</span><input data-network="url" maxlength="${LIMITS.link}" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label>${logoChoice('icon', 'Logo')}${logoChoice('secondaryIcon', 'Secondary logo')}<p class="help">Add a secondary logo for an optional backup provider in the same node.</p></section>`;
+    for (const key of ['name', 'kind', 'accent', 'url']) root.querySelector(`[data-network=${key}]`).value = network[key];
     return;
   }
   const deviceLogo = logoFor(device.icon);
@@ -422,8 +423,8 @@ function renderInspector() {
     ['apps', `Apps (${serviceCount})`],
     ['layout', 'Layout'],
   ];
-  root.innerHTML = `<div class="inspector-head"><div class="inspector-identity"><img class="inspector-logo ${logoPlateClass(device.icon)}" alt="" src="${logoSource(device.icon)}"><div><span class="eyebrow">Device</span><h2>${escapeHtml(device.name)}</h2></div></div></div><div class="inspector-actions"><button data-duplicate title="Duplicate" aria-label="Duplicate device">Copy</button><button data-delete class="danger">Delete</button></div><div class="inspector-tabs" role="tablist" aria-label="Device inspector">${tabs.map(([id, label]) => `<button id="inspector-tab-${id}" role="tab" aria-selected="${inspectorTab === id}" aria-controls="inspector-panel-${id}" tabindex="${inspectorTab === id ? 0 : -1}" data-inspector-tab="${id}">${label}</button>`).join('')}</div><div id="inspector-panel-details" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-details" ${inspectorTab === 'details' ? '' : 'hidden'}><section class="inspector-section"><h3>Identity</h3><label>Name<input data-device="name" maxlength="120"></label><label>Role<input data-device="role" maxlength="120"></label><div class="form-grid"><label>Network / VLAN<input data-device="network" maxlength="120"></label><label>Accent<input data-device="accent" type="color"></label></div><div class="network-logo-field"><span>Device icon</span><button type="button" data-device-logo aria-haspopup="dialog" aria-label="Choose device icon: ${escapeHtml(deviceLogo.label)}"><img class="${logoPlateClass(device.icon)}" alt="" src="${logoSource(device.icon)}"><span>${escapeHtml(deviceLogo.label)}</span></button></div></section><section class="inspector-section"><h3>Hardware</h3><label>Facts <span class="muted">One per line. Optional Label: value.</span><textarea data-hardware maxlength="1451"></textarea></label></section></div><div id="inspector-panel-apps" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-apps" ${inspectorTab === 'apps' ? '' : 'hidden'}><section class="inspector-section"><div class="section-head"><h3>Service groups</h3><button data-add-group>${icon('add')}Group</button></div><div id="groups"></div></section></div><div id="inspector-panel-layout" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-layout" ${inspectorTab === 'layout' ? '' : 'hidden'}><section class="inspector-section"><h3>Position</h3><div class="position-grid"><label>X<input data-position="x" type="number" min="0" max="100000" step="1" value="${position.x}"></label><label>Y<input data-position="y" type="number" min="0" max="100000" step="1" value="${position.y}"></label><label>Width<input data-position="w" type="number" min="240" max="100000" step="1" value="${position.w}"></label><label>Height<input data-position="h" type="number" min="100" max="100000" step="1" value="${position.h}"></label></div><p class="help">Positions use diagram units. Content sets the minimum height.</p></section></div>`;
-  for (const key of ['name', 'role', 'network', 'accent']) root.querySelector(`[data-device=${key}]`).value = device[key];
+  root.innerHTML = `<div class="inspector-head"><div class="inspector-identity"><img class="inspector-logo ${logoPlateClass(device.icon)}" alt="" src="${logoSource(device.icon)}"><div><span class="eyebrow">Device</span><h2>${escapeHtml(device.name)}</h2></div></div></div><div class="inspector-actions"><button data-duplicate title="Duplicate" aria-label="Duplicate device">Copy</button><button data-delete class="danger">Delete</button></div><div class="inspector-tabs" role="tablist" aria-label="Device inspector">${tabs.map(([id, label]) => `<button id="inspector-tab-${id}" role="tab" aria-selected="${inspectorTab === id}" aria-controls="inspector-panel-${id}" tabindex="${inspectorTab === id ? 0 : -1}" data-inspector-tab="${id}">${label}</button>`).join('')}</div><div id="inspector-panel-details" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-details" ${inspectorTab === 'details' ? '' : 'hidden'}><section class="inspector-section"><h3>Identity</h3><label>Name<input data-device="name" maxlength="120"></label><label>Role<input data-device="role" maxlength="120"></label><label>Link <span class="muted">Optional</span><input data-device="url" maxlength="${LIMITS.link}" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…"></label><div class="form-grid"><label>Network / VLAN<input data-device="network" maxlength="120"></label><label>Accent<input data-device="accent" type="color"></label></div><div class="network-logo-field"><span>Device icon</span><button type="button" data-device-logo aria-haspopup="dialog" aria-label="Choose device icon: ${escapeHtml(deviceLogo.label)}"><img class="${logoPlateClass(device.icon)}" alt="" src="${logoSource(device.icon)}"><span>${escapeHtml(deviceLogo.label)}</span></button></div></section><section class="inspector-section"><h3>Hardware</h3><label>Facts <span class="muted">One per line. Optional Label: value.</span><textarea data-hardware maxlength="1451"></textarea></label></section></div><div id="inspector-panel-apps" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-apps" ${inspectorTab === 'apps' ? '' : 'hidden'}><section class="inspector-section"><div class="section-head"><h3>Service groups</h3><button data-add-group>${icon('add')}Group</button></div><div id="groups"></div></section></div><div id="inspector-panel-layout" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-layout" ${inspectorTab === 'layout' ? '' : 'hidden'}><section class="inspector-section"><h3>Position</h3><div class="position-grid"><label>X<input data-position="x" type="number" min="0" max="100000" step="1" value="${position.x}"></label><label>Y<input data-position="y" type="number" min="0" max="100000" step="1" value="${position.y}"></label><label>Width<input data-position="w" type="number" min="240" max="100000" step="1" value="${position.w}"></label><label>Height<input data-position="h" type="number" min="100" max="100000" step="1" value="${position.h}"></label></div><p class="help">Positions use diagram units. Content sets the minimum height.</p></section></div>`;
+  for (const key of ['name', 'role', 'network', 'accent', 'url']) root.querySelector(`[data-device=${key}]`).value = device[key];
   root.querySelector('[data-hardware]').value = device.hardware.join('\n');
   root.querySelector('#groups').replaceChildren(...device.groups.map(groupElement));
 }
@@ -438,9 +439,11 @@ function groupElement(group) {
     const row = document.createElement('div');
     row.className = 'service-row';
     row.dataset.service = service.id;
-    row.innerHTML = `<button type="button" data-service-logo class="service-logo" aria-haspopup="dialog" aria-label="Change logo for ${escapeHtml(service.name)}"><img class="${logoPlateClass(service.logo)}" alt="" src="${logoSource(service.logo)}"></button><input data-service-name maxlength="120" aria-label="Service name"><div class="service-controls"><input data-service-count type="number" min="1" max="99" step="1" aria-label="Instance count"><button data-service-up class="mini" aria-label="Move up">${icon('up')}</button><button data-service-down class="mini" aria-label="Move down">${icon('down')}</button><button data-remove-service class="mini danger" aria-label="Remove service">${icon('close')}</button></div>`;
+    row.innerHTML = `<button type="button" data-service-logo class="service-logo" aria-haspopup="dialog" aria-label="Change logo for ${escapeHtml(service.name)}"><img class="${logoPlateClass(service.logo)}" alt="" src="${logoSource(service.logo)}"></button><input data-service-name maxlength="120" aria-label="Service name"><div class="service-controls"><input data-service-count type="number" min="1" max="99" step="1" aria-label="Instance count"><button data-service-up class="mini" aria-label="Move up">${icon('up')}</button><button data-service-down class="mini" aria-label="Move down">${icon('down')}</button><button data-remove-service class="mini danger" aria-label="Remove service">${icon('close')}</button></div><label class="service-link"><span aria-hidden="true">${icon('link')}</span><span class="sr-only">Link for ${escapeHtml(service.name)}</span><input data-service-url maxlength="${LIMITS.link}" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Add link — https://…"></label>`;
     row.querySelector('[data-service-name]').value = service.name;
     row.querySelector('[data-service-count]').value = service.count;
+    row.querySelector('[data-service-url]').value = service.url;
+    row.classList.toggle('linked', Boolean(service.url));
     return row;
   }));
   return element;
@@ -487,7 +490,12 @@ $('#inspector-content').addEventListener('change', event => {
     change(candidate => setManualCard(candidate, deviceId, { [key]: value }));
   } else if (event.target.dataset.device && deviceId) {
     const key = event.target.dataset.device;
-    change(candidate => { candidate.devices.find(item => item.id === deviceId)[key] = event.target.value; });
+    const value = key === 'url' ? event.target.value.trim() : event.target.value;
+    if (key === 'url' && value && !linkIsValid(value)) {
+      render();
+      return toast(`Use a full http:// or https:// address under ${LIMITS.link + 1} characters.`);
+    }
+    change(candidate => { candidate.devices.find(item => item.id === deviceId)[key] = value; });
   } else if (event.target.matches('[data-hardware]') && deviceId) {
     const facts = event.target.value.split('\n').map(value => value.trim()).filter(Boolean);
     if (facts.length > LIMITS.hardware || facts.some(value => value.length > LIMITS.text)) {
@@ -497,7 +505,12 @@ $('#inspector-content').addEventListener('change', event => {
     change(candidate => { candidate.devices.find(item => item.id === deviceId).hardware = facts; });
   } else if (event.target.dataset.network && networkId) {
     const key = event.target.dataset.network;
-    change(candidate => { candidate.networks.find(item => item.id === networkId)[key] = event.target.value; });
+    const value = key === 'url' ? event.target.value.trim() : event.target.value;
+    if (key === 'url' && value && !linkIsValid(value)) {
+      render();
+      return toast(`Use a full http:// or https:// address under ${LIMITS.link + 1} characters.`);
+    }
+    change(candidate => { candidate.networks.find(item => item.id === networkId)[key] = value; });
   } else if (event.target.dataset.project) {
     const key = event.target.dataset.project;
     const value = key === 'columns' ? Number(event.target.value) : event.target.value;
@@ -505,17 +518,22 @@ $('#inspector-content').addEventListener('change', event => {
   } else if (event.target.matches('[data-group-name]') && deviceId) {
     const groupId = event.target.closest('[data-group]').dataset.group;
     change(candidate => { candidate.devices.find(item => item.id === deviceId).groups.find(group => group.id === groupId).name = event.target.value; });
-  } else if (event.target.matches('[data-service-name], [data-service-count]') && deviceId) {
+  } else if (event.target.matches('[data-service-name], [data-service-count], [data-service-url]') && deviceId) {
     const groupId = event.target.closest('[data-group]').dataset.group;
     const serviceId = event.target.closest('[data-service]').dataset.service;
-    const count = Number(event.target.value);
-    if (event.target.matches('[data-service-count]') && (!Number.isInteger(count) || count < 1 || count > 99)) {
+    const field = event.target.matches('[data-service-count]') ? 'count' : event.target.matches('[data-service-url]') ? 'url' : 'name';
+    const value = field === 'count' ? Number(event.target.value) : field === 'url' ? event.target.value.trim() : event.target.value;
+    if (field === 'count' && (!Number.isInteger(value) || value < 1 || value > 99)) {
       render();
       return toast('Instance count must be a whole number from 1 to 99.');
     }
+    if (field === 'url' && value && !linkIsValid(value)) {
+      render();
+      return toast(`Use a full http:// or https:// address under ${LIMITS.link + 1} characters.`);
+    }
     change(candidate => {
       const service = candidate.devices.find(item => item.id === deviceId).groups.find(group => group.id === groupId).services.find(item => item.id === serviceId);
-      if (event.target.matches('[data-service-count]')) service.count = count; else service.name = event.target.value;
+      service[field] = value;
     });
   } else if (event.target.matches('[data-vlan-name], [data-vlan-color]')) {
     const vlanId = event.target.closest('[data-vlan]').dataset.vlan;
@@ -633,15 +651,15 @@ $('#template-grid').addEventListener('click', event => {
   if (template.network) {
     if (project.networks.length >= LIMITS.networks) return toast('Network node limit reached.');
     const id = uid('net');
-    if (change(candidate => { candidate.networks.push({ id, name: template.name, kind: template.name, accent: template.accent, icon: '', secondaryIcon: '' }); }, { select: id })) inspectorOpen = true;
+    if (change(candidate => { candidate.networks.push({ id, name: template.name, kind: template.name, accent: template.accent, icon: '', secondaryIcon: '', url: '' }); }, { select: id })) inspectorOpen = true;
   } else {
     if (project.devices.length >= LIMITS.devices || countGroups() >= LIMITS.groups) return toast('Device or group limit reached.');
     if (countServices() + template.services.length > LIMITS.services) return toast('Service limit reached.');
     const id = uid('dev');
     change(candidate => {
       candidate.devices.push({
-        id, name: template.name, role: template.name, icon: template.icon, accent: template.accent, network: 'Main', hardware: [],
-        groups: [{ id: uid('grp'), name: 'Services', services: template.services.map(([logo, name]) => ({ id: uid('svc'), logo, name, count: 1 })) }],
+        id, name: template.name, role: template.name, icon: template.icon, accent: template.accent, network: 'Main', url: '', hardware: [],
+        groups: [{ id: uid('grp'), name: 'Services', services: template.services.map(([logo, name]) => ({ id: uid('svc'), logo, name, count: 1, url: '' })) }],
       });
     }, { select: id });
     inspectorOpen = true;
@@ -758,7 +776,7 @@ $('#add-selected').addEventListener('click', event => {
   if (change(candidate => {
     candidate.customLogos.push(...ids.filter(id => state.drafts.has(id)).map(id => state.drafts.get(id)));
     const group = candidate.devices.find(device => device.id === deviceId).groups.find(item => item.id === groupId);
-    group.services.push(...ids.map(id => ({ id: uid('svc'), logo: id, name: state.drafts.get(id)?.label || logoFor(id).label, count: 1 })));
+    group.services.push(...ids.map(id => ({ id: uid('svc'), logo: id, name: state.drafts.get(id)?.label || logoFor(id).label, count: 1, url: '' })));
   })) $('#logo-dialog').close();
 });
 $('#add-custom').addEventListener('click', () => {
@@ -769,7 +787,7 @@ $('#add-custom').addEventListener('click', () => {
   if (countServices() >= LIMITS.services) return toast('Service limit reached.');
   const { deviceId, groupId } = logoDialogState;
   if (change(candidate => {
-    candidate.devices.find(device => device.id === deviceId).groups.find(group => group.id === groupId).services.push({ id: uid('svc'), logo: 'generic', name, count: 1 });
+    candidate.devices.find(device => device.id === deviceId).groups.find(group => group.id === groupId).services.push({ id: uid('svc'), logo: 'generic', name, count: 1, url: '' });
   })) $('#logo-dialog').close();
 });
 
@@ -886,7 +904,7 @@ $('#network-form').addEventListener('submit', event => {
   event.preventDefault();
   const form = new FormData(event.target);
   const id = uid('net');
-  if (change(candidate => { candidate.networks.push({ id, name: form.get('name'), kind: form.get('kind'), accent: form.get('accent'), icon: '', secondaryIcon: '' }); }, { select: id })) {
+  if (change(candidate => { candidate.networks.push({ id, name: form.get('name'), kind: form.get('kind'), accent: form.get('accent'), icon: '', secondaryIcon: '', url: '' }); }, { select: id })) {
     inspectorOpen = true;
     $('#network-dialog').close();
   }

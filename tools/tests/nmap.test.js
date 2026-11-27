@@ -63,7 +63,7 @@ test('host-only Nmap import creates a card and null device binding', () => {
   }, prefix => `${prefix}-${++serial}`);
   assert.equal(plan.summary.newDevice, true);
   assert.deepEqual(plan.project.devices[0], {
-    id: 'dev-1', name: 'router.example', role: 'Network host', icon: 'server', accent: '#55d6c9', network: '',
+    id: 'dev-1', name: 'router.example', role: 'Network host', icon: 'server', accent: '#55d6c9', network: '', url: '',
     hardware: ['192.0.2.10', '2001:db8::10'], groups: [],
   });
   assert.equal(plan.project.discovery.bindings[0].serviceId, null);

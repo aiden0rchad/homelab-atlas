@@ -142,7 +142,7 @@ test('adding services snapshots manual positions and grows only the target card'
 test('new cards are below existing cards without shifting sparse diagrams', () => {
   const project = emptyProject();
   project.columns = 3;
-  project.devices.push({ id: 'dev-existing', name: 'Existing', role: 'Server', icon: 'server', accent: '#38bdf8', network: '', hardware: [], groups: [] });
+  project.devices.push({ id: 'dev-existing', name: 'Existing', role: 'Server', icon: 'server', accent: '#38bdf8', network: '', url: '', hardware: [], groups: [] });
   const before = layoutProject(project);
   const value = snapshot(finding({ key: key('container', 'c'), name: 'Caddy', image: 'caddy:2' }));
   const plan = planDiscoveryMerge(project, value, {
@@ -171,8 +171,8 @@ test('new growth collisions and limits roll back before apply', () => {
   const project = emptyProject();
   project.columns = 1;
   project.devices.push(
-    { id: 'dev-target', name: 'Target', role: 'Server', icon: 'server', accent: '#38bdf8', network: '', hardware: [], groups: [{ id: 'grp-target', name: 'Apps', services: [] }] },
-    { id: 'dev-peer', name: 'Peer', role: 'Server', icon: 'server', accent: '#38bdf8', network: '', hardware: [], groups: [] },
+    { id: 'dev-target', name: 'Target', role: 'Server', icon: 'server', accent: '#38bdf8', network: '', url: '', hardware: [], groups: [{ id: 'grp-target', name: 'Apps', services: [] }] },
+    { id: 'dev-peer', name: 'Peer', role: 'Server', icon: 'server', accent: '#38bdf8', network: '', url: '', hardware: [], groups: [] },
   );
   let layout = layoutProject(project);
   setManualCard(project, 'dev-target', { x: 0, y: 0, w: 480, h: layout.cards[0].h });
@@ -210,4 +210,18 @@ test('bindings prevent duplicate imports and project guards reject stale async w
   assert.equal(projectGuardCurrent(guard, replacement), false);
   project.revision += 1;
   assert.equal(projectGuardCurrent(guard, project), false);
+});
+
+test('discovery-created devices and services start with an empty link', () => {
+  const project = emptyProject();
+  project.columns = 3;
+  const value = snapshot(finding({ key: key('container', 'c'), name: 'Caddy', image: 'caddy:2' }));
+  const plan = planDiscoveryMerge(project, value, {
+    deviceId: null, groupId: null, newDeviceName: 'Docker host', newGroupName: 'Discovered services',
+    choices: [{ key: value.findings[0].key, serviceId: null }],
+  }, ids());
+  assert.equal(plan.project.devices[0].url, '');
+  assert.equal(plan.project.devices[0].groups[0].services[0].url, '');
+  applyDiscoveryPlan(project, plan);
+  assert.equal(validateProject(project), true);
 });
