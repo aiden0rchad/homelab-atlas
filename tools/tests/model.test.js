@@ -4,11 +4,25 @@ import { readFileSync } from 'node:fs';
 import { LOGOS, logoDataUri, logoPlate, networkLogoId, searchLogos } from '../../app/public/catalog.js';
 import { ICON_DATA } from '../../app/public/icon-data.js';
 import {
-  LIMITS, layoutProject, parseProject, removeDevice, removeGroup, removeNetwork, removeService,
+  LIMITS, SCHEMA_VERSION, layoutProject, linkIsValid, parseProject, removeDevice, removeGroup, removeNetwork, removeService,
   renderProject, resetAutoLayout, sampleProject, serviceRowGeometry, serviceTileGeometry,
   setManualCard, snapshotManualLayout, uid, validateProject, wrapText,
 } from '../../app/public/model.js';
 import { applyProjectChange, filterInventory, hasStorageConflict, pngDimensions, updateSelection } from '../../app/public/state.js';
+
+function withoutLinks(project) {
+  for (const network of project.networks) delete network.url;
+  for (const device of project.devices) {
+    delete device.url;
+    for (const group of device.groups) for (const service of group.services) delete service.url;
+  }
+  return project;
+}
+
+function hasBackfilledLinks(project) {
+  return project.networks.every(network => network.url === '')
+    && project.devices.every(device => device.url === '' && device.groups.every(group => group.services.every(service => service.url === '')));
+}
 
 test('sample validates and renders deterministically in dark and light themes', () => {
   const project = sampleProject();
@@ -83,12 +97,32 @@ test('bad and oversized imports are rejected', () => {
   const project = sampleProject();
   project.schemaVersion = 9;
   assert.throws(() => parseProject(JSON.stringify(project)), /schema/);
-  project.schemaVersion = 6;
+  project.schemaVersion = SCHEMA_VERSION;
   project.devices[0].icon = 'data:image/svg+xml,<script>';
   assert.throws(() => validateProject(project), /Unknown logo/);
   const extra = sampleProject();
   extra.devices[0].html = '<img onerror=alert(1)>';
   assert.throws(() => validateProject(extra), /structure/);
+});
+
+test('links accept only short http(s) URLs and stay out of SVG exports', () => {
+  const project = sampleProject();
+  const service = project.devices[0].groups[0].services[0];
+  for (const value of ['', 'https://example.test', 'http://192.0.2.10:8080/path?q=1#x']) {
+    service.url = value;
+    assert.equal(validateProject(project), true);
+    assert.equal(linkIsValid(value), Boolean(value));
+  }
+  for (const value of ['example.test', 'ftp://example.test/', 'javascript:alert(1)', 'https://', `https://example.test/${'a'.repeat(LIMITS.link)}`]) {
+    service.url = value;
+    assert.throws(() => validateProject(project), /Service link/);
+    assert.equal(linkIsValid(value), false);
+  }
+  service.url = '';
+  project.networks[0].url = 'https://router.example.test';
+  project.devices[0].url = 'http://nas.example.test/';
+  assert.equal(validateProject(project), true);
+  assert.doesNotMatch(renderProject(project), /router\.example\.test|nas\.example\.test/);
 });
 
 test('schema 5 layout rejects unknown keys, invalid bounds, duplicate IDs, and stale references', () => {
@@ -122,7 +156,7 @@ test('schema 5 layout rejects unknown keys, invalid bounds, duplicate IDs, and s
 });
 
 test('schema 1 through 4 imports migrate strictly while preserving data', () => {
-  const version2 = sampleProject();
+  const version2 = withoutLinks(sampleProject());
   setManualCard(version2, 'dev-storage', { x: 64, y: 32, w: 300, h: 400 });
   version2.schemaVersion = 2;
   delete version2.customLogos;
@@ -131,9 +165,10 @@ test('schema 1 through 4 imports migrate strictly while preserving data', () => 
   const version2Before = structuredClone(version2);
   const migrated2 = parseProject(JSON.stringify(version2));
   assert.deepEqual(version2, version2Before);
-  assert.equal(migrated2.schemaVersion, 6);
+  assert.equal(migrated2.schemaVersion, SCHEMA_VERSION);
   assert.equal(migrated2.revision, version2.revision);
   assert.deepEqual(migrated2.layout, version2.layout);
+  assert.equal(hasBackfilledLinks(migrated2), true);
   assert.ok(migrated2.networks.every(network => network.icon === '' && network.secondaryIcon === ''));
   assert.deepEqual(migrated2.customLogos, []);
   assert.deepEqual(migrated2.discovery, { bindings: [] });
@@ -142,7 +177,8 @@ test('schema 1 through 4 imports migrate strictly while preserving data', () => 
   version1.schemaVersion = 1;
   delete version1.layout;
   const migrated1 = parseProject(JSON.stringify(version1));
-  assert.equal(migrated1.schemaVersion, 6);
+  assert.equal(migrated1.schemaVersion, SCHEMA_VERSION);
+  assert.equal(hasBackfilledLinks(migrated1), true);
   assert.equal(migrated1.revision, version1.revision);
   assert.deepEqual(migrated1.layout, { mode: 'auto', cards: [] });
   assert.ok(migrated1.networks.every(network => network.icon === '' && network.secondaryIcon === ''));
@@ -153,42 +189,53 @@ test('schema 1 through 4 imports migrate strictly while preserving data', () => 
   version2.networks[0].icon = '';
   assert.throws(() => parseProject(JSON.stringify(version2)), /structure/);
 
-  const version3 = sampleProject();
+  const version3 = withoutLinks(sampleProject());
   version3.schemaVersion = 3;
   delete version3.customLogos;
   delete version3.discovery;
   version3.networks[0].icon = 'cloudflare';
   version3.networks[0].secondaryIcon = 'tailscale';
   const migrated3 = parseProject(JSON.stringify(version3));
-  assert.equal(migrated3.schemaVersion, 6);
+  assert.equal(migrated3.schemaVersion, SCHEMA_VERSION);
+  assert.equal(hasBackfilledLinks(migrated3), true);
   assert.equal(migrated3.networks[0].icon, 'cloudflare');
   assert.equal(migrated3.networks[0].secondaryIcon, 'tailscale');
   assert.deepEqual(migrated3.customLogos, []);
 
-  const version4 = sampleProject();
+  const version4 = withoutLinks(sampleProject());
   version4.schemaVersion = 4;
   delete version4.discovery;
   version4.customLogos = [];
   const migrated4 = parseProject(JSON.stringify(version4));
-  assert.equal(migrated4.schemaVersion, 6);
+  assert.equal(migrated4.schemaVersion, SCHEMA_VERSION);
+  assert.equal(hasBackfilledLinks(migrated4), true);
   assert.deepEqual(migrated4.discovery, { bindings: [] });
   assert.deepEqual(migrated4.customLogos, version4.customLogos);
 });
 
-test('schema 5 migrates unchanged except version and still rejects Nmap bindings', () => {
-  const version5 = sampleProject();
+test('schema 5 and 6 imports keep discovery and backfill links', () => {
+  const version5 = withoutLinks(sampleProject());
   version5.schemaVersion = 5;
   const service = version5.devices[0].groups[0].services[0];
   version5.discovery.bindings.push({ sourceId: 'docker', key: `container:${'a'.repeat(64)}`, deviceId: version5.devices[0].id, serviceId: service.id });
   const migrated = parseProject(JSON.stringify(version5));
-  assert.deepEqual({ ...migrated, schemaVersion: 5 }, version5);
+  assert.equal(migrated.schemaVersion, SCHEMA_VERSION);
+  assert.equal(hasBackfilledLinks(migrated), true);
+  assert.deepEqual(migrated.discovery, version5.discovery);
   version5.discovery.bindings[0] = { sourceId: 'nmap', key: `nmap-host:${'b'.repeat(64)}`, deviceId: version5.devices[0].id, serviceId: null };
   assert.throws(() => parseProject(JSON.stringify(version5)), /binding/);
+
+  const version6 = withoutLinks(sampleProject());
+  version6.schemaVersion = 6;
+  const migrated6 = parseProject(JSON.stringify(version6));
+  assert.equal(migrated6.schemaVersion, SCHEMA_VERSION);
+  assert.equal(hasBackfilledLinks(migrated6), true);
+  assert.deepEqual(migrated6.discovery, version6.discovery);
 });
 
 test('legacy project record IDs may match bundled logo IDs', () => {
   for (const version of [1, 2, 3]) {
-    const project = sampleProject();
+    const project = withoutLinks(sampleProject());
     project.schemaVersion = version;
     delete project.customLogos;
     delete project.discovery;

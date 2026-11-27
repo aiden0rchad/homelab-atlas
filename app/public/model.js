@@ -1,7 +1,7 @@
 import { LOGO_IDS, logoDataUri, logoPlate, networkLogoId } from './catalog.js';
 import { validateCustomLogos } from './custom-logos.js';
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 export const THEMES = ['navy', 'light', 'midnight'];
 export const DENSITIES = ['comfortable', 'compact'];
 export const LIMITS = {
@@ -12,6 +12,7 @@ export const LIMITS = {
   networks: 30,
   connections: 160,
   text: 120,
+  link: 500,
   hardware: 12,
   bindings: 1600,
 };
@@ -33,13 +34,21 @@ export const escapeXml = value => String(value).replace(/[&<>"']/g, character =>
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
 })[character]);
 
+export function linkIsValid(value) {
+  if (typeof value !== 'string' || !value || value.length > LIMITS.link) return false;
+  if (/[\s\u0000-\u001f\u007f]/.test(value)) return false;
+  let url;
+  try { url = new URL(value); } catch { return false; }
+  return (url.protocol === 'http:' || url.protocol === 'https:') && Boolean(url.hostname);
+}
+
 function services(prefix, items) {
-  return items.map(([logo, name, count = 1], index) => ({ id: `svc-${prefix}-${index}`, logo, name, count }));
+  return items.map(([logo, name, count = 1], index) => ({ id: `svc-${prefix}-${index}`, logo, name, count, url: '' }));
 }
 
 export function sampleProject() {
   return {
-    schemaVersion: 6,
+    schemaVersion: SCHEMA_VERSION,
     revision: 1,
     title: 'Home Lab',
     subtitle: 'Private infrastructure · Local services · Built to last',
@@ -50,9 +59,9 @@ export function sampleProject() {
     customLogos: [],
     discovery: { bindings: [] },
     networks: [
-      { id: 'net-internet', name: 'Internet', kind: 'Internet', accent: '#48bfe3', icon: '', secondaryIcon: '' },
-      { id: 'net-router', name: 'Core Router', kind: 'Router', accent: '#55d6c9', icon: '', secondaryIcon: '' },
-      { id: 'net-switch', name: 'UniFi Switch', kind: 'Ubiquiti Switch', accent: '#7dd3fc', icon: '', secondaryIcon: '' },
+      { id: 'net-internet', name: 'Internet', kind: 'Internet', accent: '#48bfe3', icon: '', secondaryIcon: '', url: '' },
+      { id: 'net-router', name: 'Core Router', kind: 'Router', accent: '#55d6c9', icon: '', secondaryIcon: '', url: '' },
+      { id: 'net-switch', name: 'UniFi Switch', kind: 'Ubiquiti Switch', accent: '#7dd3fc', icon: '', secondaryIcon: '', url: '' },
     ],
     vlans: [
       { id: 'vlan-management', name: '01 Management', color: '#55d6c9' },
@@ -64,7 +73,7 @@ export function sampleProject() {
     ],
     devices: [
       {
-        id: 'dev-storage', name: 'Atlas', role: 'TrueNAS / storage', icon: 'truenas', accent: '#55d6c9', network: '20 Servers',
+        id: 'dev-storage', name: 'Atlas', role: 'TrueNAS / storage', icon: 'truenas', accent: '#55d6c9', network: '20 Servers', url: '',
         hardware: ['i5-13500 · 32 GB RAM', '5 × 26 TB · RAIDZ1', '2 × 2 TB NVMe · mirror'],
         groups: [
           { id: 'grp-infra', name: 'Containers', services: services('atlas-a', [['nginx-proxy-manager', 'Proxy Manager'], ['adguard-home', 'AdGuard'], ['syncthing', 'DNS Sync'], ['portainer', 'Portainer'], ['dockge', 'Dockge'], ['homepage', 'Homepage'], ['gitea', 'Gitea'], ['uptime-kuma', 'Uptime Kuma'], ['searxng', 'SearXNG'], ['xwiki', 'XWiki'], ['docmost', 'Docmost'], ['prometheus', 'Metrics'], ['freshrss', 'FreshRSS'], ['paperless-ngx', 'Paperless'], ['immich', 'Immich'], ['nextcloud', 'Nextcloud'], ['vaultwarden', 'Vaultwarden'], ['tailscale', 'Tailscale'], ['nginx', 'Admin ingress'], ['wireguard', 'Net guards']]) },
@@ -72,7 +81,7 @@ export function sampleProject() {
         ],
       },
       {
-        id: 'dev-media', name: 'Relay', role: 'Unraid / media + voice', icon: 'unraid', accent: '#f28a61', network: '20 Servers',
+        id: 'dev-media', name: 'Relay', role: 'Unraid / media + voice', icon: 'unraid', accent: '#f28a61', network: '20 Servers', url: '',
         hardware: ['i9-10900K · 32 GB RAM', 'RTX 3060 · 12 GB', '7 data HDDs + 2 parity · NVMe mirror'],
         groups: [
           { id: 'grp-media', name: 'Containers', services: services('relay-a', [['jellyfin', 'Jellyfin'], ['sonarr', 'Sonarr', 3], ['radarr', 'Radarr'], ['prowlarr', 'Prowlarr'], ['bazarr', 'Bazarr', 3], ['seerr', 'Seerr'], ['sabnzbd', 'SABnzbd'], ['qbittorrent', 'qBittorrent'], ['tdarr', 'Tdarr', 3], ['open-webui', 'Open WebUI'], ['adguard-home', 'AdGuard'], ['grafana', 'Grafana'], ['postgresql', 'Postgres'], ['home-assistant', 'HA helper'], ['generic', 'llama.cpp'], ['music-assistant', 'Music Assistant'], ['mosquitto', 'Mosquitto'], ['node-red', 'Node-RED']]) },
@@ -80,17 +89,17 @@ export function sampleProject() {
         ],
       },
       {
-        id: 'dev-ai', name: 'Vector', role: 'Fedora / local AI', icon: 'amd', accent: '#a78bfa', network: '40 Lab',
+        id: 'dev-ai', name: 'Vector', role: 'Fedora / local AI', icon: 'amd', accent: '#a78bfa', network: '40 Lab', url: '',
         hardware: ['Ryzen AI Max+ 395', '128 GB unified memory', '2 TB NVMe'],
         groups: [{ id: 'grp-ai', name: 'Inference', services: services('vector', [['ollama', 'Ollama'], ['open-webui', 'Open WebUI'], ['qwen', 'Qwen', 3], ['n8n', 'n8n'], ['podman', 'Podman']]) }],
       },
       {
-        id: 'dev-edge', name: 'Edge Pi', role: 'Raspberry Pi / edge', icon: 'raspberry-pi', accent: '#ef6f91', network: '30 IoT',
+        id: 'dev-edge', name: 'Edge Pi', role: 'Raspberry Pi / edge', icon: 'raspberry-pi', accent: '#ef6f91', network: '30 IoT', url: '',
         hardware: ['Pi 4 · 4 GB RAM'],
         groups: [{ id: 'grp-edge', name: 'Native services', services: services('edge', [['nginx', 'nginx'], ['cloudflare', 'Cloudflare'], ['tailscale', 'Tailscale']]) }],
       },
       {
-        id: 'dev-remote', name: 'Remote', role: 'Friend-owned node', icon: 'tailscale', accent: '#f0a36a', network: '50 Guest',
+        id: 'dev-remote', name: 'Remote', role: 'Friend-owned node', icon: 'tailscale', accent: '#f0a36a', network: '50 Guest', url: '',
         hardware: ['K3s · remote tunnel'],
         groups: [{ id: 'grp-remote', name: 'Remote stack', services: services('remote', [['docmost', 'Docmost'], ['nextcloud', 'Files'], ['postgresql', 'Postgres'], ['redis', 'Redis']]) }],
       },
@@ -115,15 +124,24 @@ export function parseProject(text) {
   if (new TextEncoder().encode(text).length > LIMITS.bytes) throw new Error('File is larger than 2 MB.');
   let data;
   try { data = JSON.parse(text); } catch { throw new Error('This file is not valid JSON.'); }
-  if ([1, 2, 3, 4, 5].includes(data?.schemaVersion)) {
+  if ([1, 2, 3, 4, 5, 6].includes(data?.schemaVersion)) {
     const version = data.schemaVersion;
     validateProjectVersion(data, version);
     const migrated = structuredClone(data);
-    migrated.schemaVersion = 6;
+    migrated.schemaVersion = SCHEMA_VERSION;
     if (version === 1) migrated.layout = { mode: 'auto', cards: [] };
     if (version < 3) migrated.networks = migrated.networks.map(network => ({ ...network, icon: '', secondaryIcon: '' }));
     if (version < 4) migrated.customLogos = [];
     if (version < 5) migrated.discovery = { bindings: [] };
+    migrated.networks = migrated.networks.map(network => ({ ...network, url: '' }));
+    migrated.devices = migrated.devices.map(device => ({
+      ...device,
+      url: '',
+      groups: device.groups.map(group => ({
+        ...group,
+        services: group.services.map(service => ({ ...service, url: '' })),
+      })),
+    }));
     validateProject(migrated);
     return migrated;
   }
@@ -139,6 +157,10 @@ function validateProjectVersion(project, version) {
   const fail = message => { throw new Error(message); };
   const string = (value, label = 'Text') => {
     if (typeof value !== 'string' || value.length > LIMITS.text) fail(`${label} must be text under ${LIMITS.text + 1} characters.`);
+  };
+  const link = (value, label = 'Link') => {
+    if (value === undefined || value === null) return;
+    if (typeof value !== 'string' || (value && !linkIsValid(value))) fail(`${label} must be empty or an http:// or https:// URL under ${LIMITS.link + 1} characters.`);
   };
   const exact = (object, allowed, label) => {
     if (!object || typeof object !== 'object' || Array.isArray(object) || Object.keys(object).some(key => !allowed.includes(key))) fail(`${label} has an invalid structure.`);
@@ -166,13 +188,14 @@ function validateProjectVersion(project, version) {
   let serviceCount = 0;
   let groupCount = 0;
   for (const network of project.networks) {
-    exact(network, version >= 3 ? ['id', 'name', 'kind', 'accent', 'icon', 'secondaryIcon'] : ['id', 'name', 'kind', 'accent'], 'Network');
+    exact(network, version >= 7 ? ['id', 'name', 'kind', 'accent', 'icon', 'secondaryIcon', 'url'] : version >= 3 ? ['id', 'name', 'kind', 'accent', 'icon', 'secondaryIcon'] : ['id', 'name', 'kind', 'accent'], 'Network');
     addId(network.id, 'Network'); string(network.name); string(network.kind);
     if (!COLOR_RE.test(network.accent)) fail('Invalid network color.');
     if (version >= 3) {
       string(network.icon, 'Network logo'); string(network.secondaryIcon, 'Secondary network logo');
       for (const logo of [network.icon, network.secondaryIcon]) if (logo && !validLogo(logo)) fail(`Unknown logo: ${logo}.`);
     }
+    if (version >= 7) link(network.url, 'Network link');
   }
   for (const vlan of project.vlans) {
     exact(vlan, ['id', 'name', 'color'], 'VLAN');
@@ -180,8 +203,9 @@ function validateProjectVersion(project, version) {
     if (!COLOR_RE.test(vlan.color)) fail('Invalid VLAN color.');
   }
   for (const device of project.devices) {
-    exact(device, ['id', 'name', 'role', 'icon', 'accent', 'network', 'hardware', 'groups'], 'Device');
+    exact(device, version >= 7 ? ['id', 'name', 'role', 'icon', 'accent', 'network', 'url', 'hardware', 'groups'] : ['id', 'name', 'role', 'icon', 'accent', 'network', 'hardware', 'groups'], 'Device');
     addId(device.id, 'Device'); string(device.name); string(device.role); string(device.network);
+    if (version >= 7) link(device.url, 'Device link');
     if (!validLogo(device.icon)) fail(`Unknown logo: ${device.icon}.`);
     if (!COLOR_RE.test(device.accent)) fail('Invalid device color.');
     if (!Array.isArray(device.hardware) || device.hardware.length > LIMITS.hardware) fail('Invalid hardware facts.');
@@ -192,8 +216,9 @@ function validateProjectVersion(project, version) {
       addId(group.id, 'Group'); string(group.name); groupCount += 1;
       if (!Array.isArray(group.services)) fail('Invalid services.');
       for (const service of group.services) {
-        exact(service, ['id', 'logo', 'name', 'count'], 'Service');
+        exact(service, version >= 7 ? ['id', 'logo', 'name', 'count', 'url'] : ['id', 'logo', 'name', 'count'], 'Service');
         addId(service.id, 'Service'); string(service.name); serviceCount += 1;
+        if (version >= 7) link(service.url, 'Service link');
         if (!validLogo(service.logo)) fail(`Unknown logo: ${service.logo}.`);
         if (!Number.isInteger(service.count) || service.count < 1 || service.count > 99) fail('Service count must be 1–99.');
       }
@@ -530,7 +555,7 @@ function textElement(text, x, y, options) {
   return `<text x="${x}" y="${y}" fill="${fill}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" text-anchor="${anchor}" opacity="${opacity}">${title}${spans}</text>`;
 }
 
-function renderNetwork(network, logo, box, theme, themeName, customLogos, interactive) {
+function renderNetwork(network, logo, box, theme, themeName, customLogos, interactive, linkTargets) {
   const name = textElement(network.name, box.x + 72, box.y + 37, { fill: theme.text, size: 17, weight: 700, maxChars: Math.max(10, Math.floor((box.w - 88) / 9)) });
   const kind = textElement(network.kind, box.x + 72, box.y + 61, { fill: theme.muted, size: 12, weight: 550, maxChars: Math.max(10, Math.floor((box.w - 88) / 7)), maxLines: 2, lineHeight: 15 });
   const logos = [logo, network.secondaryIcon].filter(Boolean);
@@ -544,21 +569,22 @@ function renderNetwork(network, logo, box, theme, themeName, customLogos, intera
     const plate = logoPlate(id, themeName, customLogos);
     return `${plate ? `<rect x="${x - 3}" y="${y - 3}" width="${size + 6}" height="${size + 6}" rx="7" fill="${plate}"/>` : ''}<image href="${logoDataUri(id, customLogos)}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`;
   }).join('');
-  const editor = interactive ? ` data-network="${network.id}" role="button" tabindex="0" aria-label="Edit ${escapeXml(network.name)}"` : '';
+  const marker = (interactive || linkTargets) ? ` data-network="${network.id}"` : '';
+  const editor = interactive ? `${marker} role="button" tabindex="0" aria-label="Edit ${escapeXml(network.name)}"` : marker;
   return `<g${editor}><title>${escapeXml(network.name)}</title><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="10" fill="${theme.card}" stroke="${theme.line}" stroke-opacity=".78"/>${iconBackground}${marks}${name}${kind}</g>`;
 }
 
-function renderService(service, x, y, width, height, theme, themeName, secondary, customLogos) {
+function renderService(service, x, y, width, height, theme, themeName, secondary, customLogos, linkTargets) {
   const center = x + width / 2;
   const geometry = serviceTileGeometry(service.name, width, height, secondary);
   const plate = logoPlate(service.logo, themeName, customLogos);
   const plateRect = plate ? `<rect x="${center - geometry.plateSize / 2}" y="${y + geometry.plateY}" width="${geometry.plateSize}" height="${geometry.plateSize}" rx="5" fill="${plate}"/>` : '';
   const name = textElement(service.name, center, y + geometry.firstBaseline, { fill: theme.text, size: geometry.fontSize, weight: 400, anchor: 'middle', maxChars: Math.max(5, Math.floor(width / (geometry.fontSize * .55))), maxLines: 2, lineHeight: geometry.lineHeight });
   const badge = service.count > 1 ? textElement(`×${service.count}`, x + width - 6, y + 11, { fill: theme.muted, size: 9, weight: 600, anchor: 'end', maxChars: 3 }) : '';
-  return `<g><title>${escapeXml(service.name)}${service.count > 1 ? ` ×${service.count}` : ''}</title><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="6" fill="${theme.tile}" stroke="${theme.line}"/>${plateRect}<image href="${logoDataUri(service.logo, customLogos)}" x="${center - geometry.logoSize / 2}" y="${y + geometry.logoY}" width="${geometry.logoSize}" height="${geometry.logoSize}" preserveAspectRatio="xMidYMid meet"/>${name}${badge}</g>`;
+  return `<g${linkTargets ? ` data-service="${service.id}"` : ''}><title>${escapeXml(service.name)}${service.count > 1 ? ` ×${service.count}` : ''}</title><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="6" fill="${theme.tile}" stroke="${theme.line}"/>${plateRect}<image href="${logoDataUri(service.logo, customLogos)}" x="${center - geometry.logoSize / 2}" y="${y + geometry.logoY}" width="${geometry.logoSize}" height="${geometry.logoSize}" preserveAspectRatio="xMidYMid meet"/>${name}${badge}</g>`;
 }
 
-function renderServiceRow(service, x, y, width, height, theme, themeName, compact, customLogos) {
+function renderServiceRow(service, x, y, width, height, theme, themeName, compact, customLogos, linkTargets) {
   const geometry = serviceRowGeometry(service.name, width, height, compact, service.count > 1);
   const plate = logoPlate(service.logo, themeName, customLogos);
   const iconY = y + (height - geometry.logoSize) / 2;
@@ -566,10 +592,10 @@ function renderServiceRow(service, x, y, width, height, theme, themeName, compac
   const plateRect = plate ? `<rect x="${x + 10}" y="${plateY}" width="${geometry.plateSize}" height="${geometry.plateSize}" rx="6" fill="${plate}"/>` : '';
   const name = textElement(service.name, x + geometry.textX + 10, y + geometry.firstBaseline, { fill: theme.text, size: geometry.fontSize, weight: 400, maxChars: Math.max(6, Math.floor((width - geometry.textX - geometry.countWidth - 22) / (geometry.fontSize * .55))), maxLines: 2, lineHeight: geometry.lineHeight });
   const badge = service.count > 1 ? textElement(`×${service.count}`, x + width - 12, y + height / 2 + 4, { fill: theme.muted, size: 11, weight: 600, anchor: 'end', maxChars: 3 }) : '';
-  return `<g><title>${escapeXml(service.name)}${service.count > 1 ? ` ×${service.count}` : ''}</title><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="7" fill="${theme.tile}" stroke="${theme.line}"/>${plateRect}<image href="${logoDataUri(service.logo, customLogos)}" x="${x + 13}" y="${iconY}" width="${geometry.logoSize}" height="${geometry.logoSize}" preserveAspectRatio="xMidYMid meet"/>${name}${badge}</g>`;
+  return `<g${linkTargets ? ` data-service="${service.id}"` : ''}><title>${escapeXml(service.name)}${service.count > 1 ? ` ×${service.count}` : ''}</title><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="7" fill="${theme.tile}" stroke="${theme.line}"/>${plateRect}<image href="${logoDataUri(service.logo, customLogos)}" x="${x + 13}" y="${iconY}" width="${geometry.logoSize}" height="${geometry.logoSize}" preserveAspectRatio="xMidYMid meet"/>${name}${badge}</g>`;
 }
 
-function renderCard(device, box, theme, themeName, customLogos, interactive) {
+function renderCard(device, box, theme, themeName, customLogos, interactive, linkTargets) {
   const innerX = box.x + 20;
   const innerWidth = box.w - 40;
   const plate = logoPlate(device.icon, themeName, customLogos);
@@ -614,12 +640,13 @@ function renderCard(device, box, theme, themeName, customLogos, interactive) {
     const services = group.services.map((service, index) => {
       const x = groupX + (index % geometry.columns) * (tileWidth + tileGap);
       const serviceY = y + Math.floor(index / geometry.columns) * (geometry.itemHeight + tileGap);
-      return geometry.mode === 'rows' ? renderServiceRow(service, x, serviceY, tileWidth, geometry.itemHeight, theme, themeName, box.compact, customLogos) : renderService(service, x, serviceY, tileWidth, geometry.itemHeight, theme, themeName, box.secondary, customLogos);
+      return geometry.mode === 'rows' ? renderServiceRow(service, x, serviceY, tileWidth, geometry.itemHeight, theme, themeName, box.compact, customLogos, linkTargets) : renderService(service, x, serviceY, tileWidth, geometry.itemHeight, theme, themeName, box.secondary, customLogos, linkTargets);
     }).join('');
     y = groupTop + geometry.height;
     return `<g>${inset}${groupName}${services}</g>`;
   }).join('');
-  const editor = interactive ? ` data-device="${device.id}" role="button" tabindex="0" aria-label="Edit ${escapeXml(device.name)}"` : '';
+  const marker = (interactive || linkTargets) ? ` data-device="${device.id}"` : '';
+  const editor = interactive ? `${marker} role="button" tabindex="0" aria-label="Edit ${escapeXml(device.name)}"` : marker;
   return `<g${editor}><title>${escapeXml(device.name)}</title><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="12" fill="${theme.card}" stroke="${theme.line}"/><rect x="${innerX}" y="${box.y + 22}" width="3" height="58" rx="1.5" fill="${device.accent}"/>${iconPlate}<image href="${logoDataUri(device.icon, customLogos)}" x="${box.x + box.w - 67}" y="${box.y + 27}" width="42" height="42" preserveAspectRatio="xMidYMid meet"/>${role}${name}${network}${hardware}${groups}</g>`;
 }
 
@@ -648,7 +675,7 @@ function connectionLines(project, layout, theme) {
   }).join('');
 }
 
-export function renderProject(project, { displayProject = project, interactive = true } = {}) {
+export function renderProject(project, { displayProject = project, interactive = true, linkTargets = false } = {}) {
   validateProject(project);
   const layout = layoutProject(project);
   const theme = palettes[project.theme];
@@ -662,13 +689,13 @@ export function renderProject(project, { displayProject = project, interactive =
   const statWidth = layout.oneColumnHeader ? (layout.width - layout.margin * 2) / 3 : 120;
   const stats = [[project.devices.length, 'HOSTS'], [serviceCount, 'SERVICES'], [project.vlans.length, 'VLANS']].map(([value, label], index) => `${textElement(String(value).padStart(2, '0'), statStart + index * statWidth, statsY, { fill: index ? theme.text : theme.teal, size: 44, weight: 600, maxChars: 3 })}${textElement(label, statStart + index * statWidth, statsY + 28, { fill: theme.muted, size: 10, weight: 600, maxChars: 10 })}`).join('');
   const networkLogos = new Map(project.networks.map(network => [network.id, networkLogoId(network)]));
-  const networks = displayProject.networks.map(network => renderNetwork(network, networkLogos.get(network.id), layout.networks.find(box => box.id === network.id), theme, project.theme, project.customLogos, interactive)).join('');
+  const networks = displayProject.networks.map(network => renderNetwork(network, networkLogos.get(network.id), layout.networks.find(box => box.id === network.id), theme, project.theme, project.customLogos, interactive, linkTargets)).join('');
   const vlans = displayProject.vlans.map(vlan => {
     const box = layout.vlans.find(item => item.id === vlan.id);
     const label = textElement(vlan.name, box.x + 20, box.y + 29, { fill: theme.text, size: 13, weight: 650, maxChars: Math.max(8, Math.floor((box.w - 30) / 7)) });
     return `<g><title>${escapeXml(vlan.name)}</title><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="6" fill="${theme.tile}" stroke="${theme.line}"/><rect x="${box.x + 9}" y="${box.y + 12}" width="3" height="22" rx="1.5" fill="${vlan.color}"/>${label}</g>`;
   }).join('');
-  const cards = layout.cards.map(box => renderCard(displayProject.devices.find(device => device.id === box.id), box, theme, project.theme, project.customLogos, interactive)).join('');
+  const cards = layout.cards.map(box => renderCard(displayProject.devices.find(device => device.id === box.id), box, theme, project.theme, project.customLogos, interactive, linkTargets)).join('');
   const names = new Map([...displayProject.networks, ...displayProject.devices].map(item => [item.id, item.name]));
   const relationships = layout.relationships.map((_, index) => {
     const connection = displayProject.connections[index];
