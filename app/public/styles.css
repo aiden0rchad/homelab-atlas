@@ -347,9 +347,6 @@ dialog header button svg { width: 14px; height: 14px; }
   .connection-row { grid-template-columns: minmax(0,1fr) auto; }
   .connection-row > span { grid-column: 1 / -1; }
 }
-.progress-body { display: grid; gap: 10px; padding: 4px 0; }
-.progress-body progress { width: 100%; height: 12px; accent-color: var(--accent); }
-.progress-body p { margin: 0; color: var(--muted); font-size: 11px; }
 .theme-gallery[hidden], .theme-editor[hidden], #theme-add[hidden], #theme-background-preview[hidden], #theme-background-empty[hidden], #theme-background-clear[hidden] { display: none !important; }
 .theme-gallery { display: grid; grid-template-columns: repeat(auto-fill,minmax(150px,1fr)); gap: 10px; }
 .theme-gallery > .help { grid-column: 1 / -1; margin: 0; }

@@ -2,148 +2,17 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
-## [0.20.1] - 2026-11-29
+## [0.21.0] - 2026-11-29
+
+### Removed
+
+- Removed the separate vectorizer container and all raster-to-vector conversion. Uploaded logos, group logos, and app logos are stored in their original PNG, JPG, JPEG, WebP, or SVG format.
+- Removed **Convert images to vectors** and **Delete all uploaded** from the UI. The per-logo delete button remains.
+- Removed all vectorization APIs, background jobs, progress dialogs, and related packaging/CI steps.
 
 ### Changed
 
-- The vectorizer now uses maximum-fidelity img2svg settings: 64 colors, native gradients, high coordinate precision, strict curve tolerance, median recoloring, corner/curve optimization, despeckling disabled, and all small details retained.
-
-## [0.20.0] - 2026-11-29
-
-### Changed
-
-- Replaced OpenVector with **img2svg** as the tracing engine. It emits native SVG `linearGradient` and `radialGradient` fills for smooth regions, so gradient-heavy logos look much closer to their source.
-- The vectorizer container now builds img2svg from Rust and no longer depends on OpenVector's native binaries or Qt-licensed components.
-
-## [0.19.14] - 2026-11-29
-
-### Added
-
-- Added **Delete all uploaded** in the Logo catalog. It removes every uploaded image file and clears custom upload references throughout the project, while leaving theme backgrounds untouched.
-
-## [0.19.13] - 2026-11-29
-
-### Changed
-
-- The uploaded-logo delete X in the Logo catalog now uses the same bordered rounded button style as the dialog close buttons, with a danger hover state.
-
-## [0.19.12] - 2026-11-29
-
-### Changed
-
-- Dialog header close buttons, including the Logo catalog X, now use the same bordered rounded button style and danger hover as other close/delete buttons.
-
-### Fixed
-
-- Group logo uploads store the SVG upload reference instead of the catalog logo ID, fixing `Group logo must be empty or a valid image upload reference`. Existing autosaves with that invalid value are repaired on load.
-- Group headers with a logo now use the same height as headers without one by removing the extra padding around the icon, so side-by-side groups stay the same size.
-
-## [0.19.10] - 2026-11-29
-
-### Changed
-
-- The diagram group logo is now 28px instead of 32px.
-
-### Fixed
-
-- Uploaded-logo deletion now checks for every reference to the logo's ID or upload URL across the project, preventing broken references that made **Save project** fail with HTTP 404.
-- The uploaded-logo delete button now has a proper circular button shape and a cleaner danger-colored hover state.
-
-## [0.19.9] - 2026-11-29
-
-### Added
-
-- Uploaded logos can now be deleted from the Logo catalog. Deletion removes the project entry and its stored upload file, but is blocked while the logo is used by a device, service, network, group, or the app logo.
-- Group and app logo uploads are now registered in the Logo catalog as reusable uploaded logos.
-
-### Fixed
-
-- SVGs with the standard SVG 1.1 `DOCTYPE` declaration can now be uploaded. Other DOCTYPE forms, entity declarations, scripts, and external URLs are still rejected.
-
-## [0.19.8] - 2026-11-29
-
-### Changed
-
-- Logo tracing now uses the maximum fixed profile: 24 colors, complexity 12, curve complexity 12, zero minimum-pixel filtering, no artifact rejection, maximum sensitivity, and preserved background. The automatic profile remains the fallback.
-
-## [0.19.7] - 2026-11-29
-
-### Changed
-
-- Logo tracing uses a higher-detail fixed profile (24 colors, higher complexity, no minimum-pixel filtering) so detailed artwork keeps its internal shapes.
-- All editor checkboxes are now small, fully round, and use a centered white checkmark when selected.
-- The **Side by side with other marked groups** checkbox is always visible in group editors.
-- The **Manage themes** control is now a full setting block like **Project tab icon**, with its description and a preview of the active background.
-- Theme gallery actions are icon-only buttons with tooltips.
-- The diagram group logo and name are nudged up slightly for more balanced spacing.
-
-## [0.19.6] - 2026-11-29
-
-### Changed
-
-- All editor checkboxes now use accent-colored boxes with rounded corners and a clear white check when selected.
-
-### Fixed
-
-- The vectorizer now locates the `<svg>` root anywhere in the export instead of relying on prefix stripping. This fixes traced uploads rejected with `export produced no SVG` when OpenVector writes a `DOCTYPE` declaration before the root element.
-
-## [0.19.5] - 2026-11-29
-
-### Added
-
-- Logo vectorization now runs as a background job with a progress bar. New uploads and **File → Convert existing images to vectors** return immediately, then poll for completion, so slow traces no longer produce a proxy `502`.
-- Vectorization errors now include the exported file's length and first characters for diagnosis. The vectorizer also strips BOMs, XML declarations, comments, and doctypes before validating the SVG.
-
-## [0.19.4] - 2026-11-29
-
-### Fixed
-
-- The vectorizer now accepts SVG exports that begin with an XML declaration. This fixes the `export produced no SVG (status 0)` error on every upload.
-- When the fast fixed-color profile cannot trace an image, the vectorizer retries once with the automatic profile before reporting failure.
-- A service's **Icon size** is now rendered exactly as requested, up to 64 diagram units, without changing tile heights. Icons above 40 units automatically hide the visible label (the full name stays in the tooltip), and the inspector shows a "Label hidden" hint.
-- The **Side by side** checkbox label in the group editor no longer inherits the generic label layout: it stays hidden until the group is selected/focused and then displays as a single row with the checkbox.
-
-## [0.19.3] - 2026-11-29
-
-### Changed
-
-- Logo tracing now uses a fixed 12-color advanced profile instead of automatic classification and palette search. Uploads are much faster and produce simpler paths; smooth gradients are approximated with color bands.
-- The vectorizer returns a descriptive error when an image produces no fitted geometry, and Atlas includes export status details in tracing failures.
-- The vectorizer HTTP client timeout is now 100 seconds, and Nginx Proxy Manager settings for long traces and large uploads are documented.
-
-### Fixed
-
-- The service inspector's **Icon size** and **Show name** controls now span the full row beside the logo instead of falling into the narrow logo column and wrapping awkwardly.
-- **File → Convert existing images to vectors** now skips images that cannot be traced, converts the rest, and reports how many were skipped instead of aborting the whole action.
-
-## [0.19.2] - 2026-11-28
-
-### Changed
-
-- Commented out the `--line` and `--line-soft` CSS variable declarations. Declarations that reference them no longer produce a border or divider line, matching the appearance you get by unchecking them in browser DevTools.
-
-## [0.19.1] - 2026-11-27
-
-### Changed
-
-- Restored the `--line` and `--line-soft` variables and the borders that use them, including input/button/dialog borders and the top-bar divider. The interface keeps its controls framed as before.
-
-## [0.19.0] - 2026-11-27
-
-### Added
-
-- Uploaded custom logos, group logos, and the app logo are now traced to true SVG with OpenVector. The tracing engine runs in a separate internal `vectorizer` container.
-- Added **File → Convert existing images to vectors**, which converts already-uploaded raster logos and legacy raster data URLs to SVG. Backgrounds, the project tab icon, and existing SVG files are left alone.
-- Both Compose files now include the vectorizer container; the deployment requires both containers.
-
-### Changed
-
-- The app logo SVG is also used as the browser tab icon when no project tab icon is set. The project tab icon stays PNG.
-- Backgrounds remain raster uploads and are not traced.
-
-### Fixed
-
-- Logo and app-logo uploads fail with a clear error when the vectorizer is unavailable instead of silently storing a raster image.
+- Uploaded images are no longer restricted to SVG; native formats are accepted directly. SVG safety checks remain in place.
 
 ## [0.18.0] - 2026-11-27
 
@@ -447,20 +316,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.16.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.16.1
 [0.17.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.17.0
 [0.18.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.18.0
-[0.19.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.0
-[0.19.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.1
-[0.19.2]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.2
-[0.19.3]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.3
-[0.19.4]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.4
-[0.19.5]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.5
-[0.19.6]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.6
-[0.19.7]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.7
-[0.19.8]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.8
-[0.19.9]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.9
-[0.19.10]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.10
-[0.19.11]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.11
-[0.19.12]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.12
-[0.19.13]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.13
-[0.19.14]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.19.14
-[0.20.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.20.0
-[0.20.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.20.1
+[0.21.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.0

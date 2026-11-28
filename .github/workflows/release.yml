@@ -93,18 +93,6 @@ jobs:
           docker compose --project-directory . -f deploy/compose.release.yaml config --quiet
       - name: Build source image
         run: docker build -f deploy/Dockerfile --tag homelab-atlas:release .
-      - name: Build vectorizer image
-        run: docker build -f vectorizer/Dockerfile --tag homelab-atlas-vectorizer:release .
-      - name: Smoke-test vectorizer image
-        run: |
-          set -euo pipefail
-          docker run --detach --name atlas-vectorizer-check --read-only --tmpfs /tmp:size=64m,mode=1777 --cap-drop ALL --security-opt no-new-privileges -p 127.0.0.1:8081:8081 homelab-atlas-vectorizer:release
-          for attempt in {1..20}; do
-            if curl --fail --silent --show-error http://127.0.0.1:8081/healthz; then exit 0; fi
-            sleep 1
-          done
-          docker logs atlas-vectorizer-check
-          exit 1
       - name: Smoke-test source image
         run: |
           set -euo pipefail
@@ -136,7 +124,6 @@ jobs:
         if: always()
         run: |
           docker rm --force atlas-release-check 2>/dev/null || true
-          docker rm --force atlas-vectorizer-check 2>/dev/null || true
       - name: Build release files
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -203,28 +190,6 @@ jobs:
             org.opencontainers.image.version=${{ needs.validate.outputs.version }}
           provenance: mode=max
           sbom: true
-      - name: Build and push vectorizer image
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a
-        with:
-          context: .
-          file: vectorizer/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ghcr.io/authorshin/homelab-atlas-vectorizer:${{ needs.validate.outputs.version }}
-            ghcr.io/authorshin/homelab-atlas-vectorizer:v${{ needs.validate.outputs.version }}
-            ghcr.io/authorshin/homelab-atlas-vectorizer:${{ needs.validate.outputs.minor }}
-            ghcr.io/authorshin/homelab-atlas-vectorizer:latest
-          labels: |
-            org.opencontainers.image.source=https://github.com/AuthorShin/homelab-atlas
-            org.opencontainers.image.title=Homelab Atlas vectorizer
-            org.opencontainers.image.description=Raster-to-SVG tracing service for Homelab Atlas
-            org.opencontainers.image.licenses=MIT
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ needs.validate.outputs.version }}
-          provenance: mode=max
-          sbom: true
-
   github-release:
     name: Publish GitHub release
     needs: [validate, container]

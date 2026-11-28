@@ -49,8 +49,7 @@ func run(arguments []string) error {
 	defaults := newDefaultProjectStore(dataDirectory)
 	branding := newBrandingStore(dataDirectory)
 	uploads := newUploadStore(dataDirectory)
-	vectorizer := newVectorizeClient(os.Getenv("ATLAS_VECTORIZER_URL"))
-	return serve(address, public, defaults, branding, uploads, vectorizer)
+	return serve(address, public, defaults, branding, uploads)
 }
 
 func environmentDefault(name, fallback string) string {

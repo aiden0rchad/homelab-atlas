@@ -5,13 +5,10 @@ import {
 } from './model.js';
 import { createExportSnapshot } from './export.js';
 import { applyProjectChange, filterInventory, hasStorageConflict, pngDimensions, updateSelection } from './state.js';
-import { CUSTOM_LOGO_LIMITS, svgTextHasUnsafeContent, validateCustomLogo, verifyCustomLogoDecodes } from './custom-logos.js';
+import { CUSTOM_LOGO_LIMITS, validateCustomLogo, verifyCustomLogoDecodes } from './custom-logos.js';
 import { normalizeFaviconUpload } from './favicon.js';
 import { applyProjectAppearance } from './appearance.js';
-import {
-  UPLOAD_LIMITS, createVectorizeJob, deleteUpload, inlineUploadReferences, isUploadReference, uploadBlob, uploadDataUrl, uploadImageFile,
-  waitForVectorizeJob,
-} from './uploads.js';
+import { UPLOAD_LIMITS, deleteUpload, inlineUploadReferences, uploadDataUrl, uploadImageFile } from './uploads.js';
 import { createProjectArchive, importProjectFile } from './project-zip.js';
 import {
   DEFAULT_BRANDING, applyBranding, effectiveBrandLogo, normalizeBranding,
@@ -91,86 +88,8 @@ async function uploadFavicon(file) {
   return uploadDataUrl(dataUrl, 'favicon.png');
 }
 
-function readFileAsDataURL(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('This image could not be read.'));
-    reader.readAsDataURL(file);
-  });
-}
-
-function decodeImage(source) {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('This image cannot be decoded by the browser.'));
-    image.src = source;
-  });
-}
-
-async function rasterizeToPng(file) {
-  const image = await decodeImage(await readFileAsDataURL(file));
-  const width = image.naturalWidth;
-  const height = image.naturalHeight;
-  if (!width || !height || width > CUSTOM_LOGO_LIMITS.sourceSide || height > CUSTOM_LOGO_LIMITS.sourceSide || width * height > CUSTOM_LOGO_LIMITS.sourcePixels) {
-    throw new Error('Image dimensions exceed 4096px or 16 million pixels.');
-  }
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('This image cannot be drawn by the browser.');
-  context.drawImage(image, 0, 0);
-  const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-  if (!blob) throw new Error('This image could not be converted to PNG.');
-  return blob;
-}
-
-function openVectorizeProgress(text) {
-  $('#vectorize-progress-bar').value = 0;
-  $('#vectorize-progress-text').textContent = text || 'Starting…';
-  if (!$('#vectorize-progress').open) $('#vectorize-progress').showModal();
-}
-
-function updateVectorizeProgress(done, total) {
-  $('#vectorize-progress-bar').value = total ? Math.round(done / total * 100) : 100;
-  $('#vectorize-progress-text').textContent = `${done} of ${total} complete`;
-}
-
-function closeVectorizeProgress() {
-  if ($('#vectorize-progress').open) $('#vectorize-progress').close();
-}
-
-async function vectorizeUploadReferenceAsync(reference, { onStatus = () => {} } = {}) {
-  const id = await createVectorizeJob({ url: reference });
-  return waitForVectorizeJob(id, { onStatus });
-}
-
-async function uploadVectorLogo(file) {
-  if (!(file instanceof File) || !file.size) throw new Error('Choose an image file.');
-  if (file.size > CUSTOM_LOGO_LIMITS.uploadBytes) throw new Error('Images must be 2 MB or smaller.');
-  const name = file.name.toLowerCase();
-  if (file.type === 'image/svg+xml' || name.endsWith('.svg')) {
-    const text = await file.text();
-    if (svgTextHasUnsafeContent(text)) throw new Error('This SVG contains unsupported or unsafe content.');
-    return uploadBlob(file, { mime: 'image/svg+xml' });
-  }
-  const raster = file.type === 'image/png' || file.type === 'image/jpeg' ? file : await rasterizeToPng(file);
-  const mime = file.type === 'image/png' || file.type === 'image/jpeg' ? file.type : 'image/png';
-  const rasterUrl = await uploadBlob(raster, { mime });
-  openVectorizeProgress('Upload complete. Tracing to SVG…');
-  try {
-    return await vectorizeUploadReferenceAsync(rasterUrl, {
-      onStatus: job => { if (job.status === 'processing') $('#vectorize-progress-text').textContent = 'Tracing image to SVG…'; },
-    });
-  } finally {
-    closeVectorizeProgress();
-  }
-}
-
 async function uploadCustomLogo(file, details) {
-  const dataUrl = await uploadVectorLogo(file, 'logo');
+  const dataUrl = await uploadImageFile(file);
   const logo = { id: details.id, label: details.label.trim(), dataUrl, background: details.background };
   validateCustomLogo(logo);
   return logo;
@@ -181,7 +100,7 @@ function uploadedLogoLabel(file) {
 }
 
 async function registerUploadedLogo(file) {
-  const dataUrl = await uploadVectorLogo(file);
+  const dataUrl = await uploadImageFile(file);
   const logo = { id: uid('custom'), label: uploadedLogoLabel(file), dataUrl, background: 'none' };
   validateCustomLogo(logo);
   return logo;
@@ -1301,57 +1220,6 @@ $('#daily-background').addEventListener('change', event => {
   }
 });
 
-function uploadReferencesInProject(projectRef) {
-  const references = new Set();
-  const walk = (value, path) => {
-    if (typeof value === 'string') {
-      if (isUploadReference(value) && !/^project\.themes\[\d+\]\.background$/.test(path)) references.add(value);
-      return;
-    }
-    if (Array.isArray(value)) {
-      value.forEach((item, index) => walk(item, `${path}[${index}]`));
-    } else if (value && typeof value === 'object') {
-      for (const [key, item] of Object.entries(value)) walk(item, `${path}.${key}`);
-    }
-  };
-  walk(projectRef, 'project');
-  return references;
-}
-
-function clearUploadReferences(value, references, path = 'project') {
-  if (typeof value === 'string') return references.has(value) ? '' : value;
-  if (Array.isArray(value)) return value.map((item, index) => clearUploadReferences(item, references, `${path}[${index}]`));
-  if (value && typeof value === 'object') {
-    const result = {};
-    for (const [key, item] of Object.entries(value)) {
-      result[key] = path === 'project' && key === 'themes' ? item : clearUploadReferences(item, references, `${path}.${key}`);
-    }
-    return result;
-  }
-  return value;
-}
-
-$('#delete-all-logos').addEventListener('click', async () => {
-  const references = uploadReferencesInProject(project);
-  if (!references.size) return toast('There are no uploaded images to delete.');
-  if (!confirm(`Delete all ${references.size} uploaded image${references.size === 1 ? '' : 's'} and clear their references? Theme backgrounds are kept.`)) return;
-  try {
-    for (const reference of references) await deleteUpload(reference);
-    if (change(candidate => {
-      const cleared = clearUploadReferences(candidate, references);
-      cleared.customLogos = [];
-      Object.assign(candidate, cleared);
-    })) {
-      logoSelection.clear();
-      logoDialogState?.drafts.clear();
-      renderLogos();
-      toast(`Deleted ${references.size} uploaded image${references.size === 1 ? '' : 's'}.`);
-    }
-  } catch (error) {
-    toast(`Delete failed: ${error.message}`, true);
-  }
-});
-
 $('#back-to-logos').addEventListener('click', () => {
   if (!logoDialogState) return;
   logoDialogState.upload = null;
@@ -1565,87 +1433,6 @@ $('#save-zip').addEventListener('click', async () => {
     toast(`Save failed: ${error.message}`, true);
   }
 });
-$('#vectorize-existing').addEventListener('click', async () => {
-  closeFileMenu();
-  const current = project;
-  const references = new Set();
-  const add = value => {
-    if (!value || typeof value !== 'string') return;
-    const rasterUpload = isUploadReference(value) && !value.endsWith('.svg');
-    const rasterData = value.startsWith('data:image/') && !value.startsWith('data:image/svg+xml');
-    if (rasterUpload || rasterData) references.add(value);
-  };
-  for (const logo of current.customLogos || []) add(logo.dataUrl);
-  for (const device of current.devices || []) {
-    for (const group of device.groups || []) add(group.logo);
-  }
-  add(current.branding?.favicon);
-  if (!references.size) return toast('There are no raster logos to convert.');
-  openVectorizeProgress(`Queued ${references.size} image${references.size === 1 ? '' : 's'}…`);
-  try {
-    const jobs = [];
-    const failures = [];
-    for (const reference of references) {
-      try {
-        const id = await createVectorizeJob(isUploadReference(reference) ? { url: reference } : { data: reference });
-        jobs.push({ reference, id });
-      } catch (error) {
-        failures.push(error.message);
-      }
-    }
-    if (!jobs.length) {
-      closeVectorizeProgress();
-      return toast(failures.length
-        ? `Conversion failed for ${failures.length} image${failures.length === 1 ? '' : 's'}: ${failures[0]}`
-        : 'All images are already vectors.', true);
-    }
-    const finished = new Set();
-    const total = jobs.length + failures.length;
-    const results = await Promise.all(jobs.map(async job => {
-      const note = () => {
-        if (!finished.has(job.id)) {
-          finished.add(job.id);
-          updateVectorizeProgress(finished.size, total);
-        }
-      };
-      try {
-        const url = await waitForVectorizeJob(job.id, {
-          onStatus: status => { if (status.status === 'done' || status.status === 'failed') note(); },
-        });
-        return { reference: job.reference, url };
-      } catch (error) {
-        note();
-        return { reference: job.reference, error: error.message };
-      }
-    }));
-    closeVectorizeProgress();
-    const replacements = new Map();
-    for (const result of results) {
-      if (result.error) failures.push(result.error);
-      else if (result.url !== result.reference) replacements.set(result.reference, result.url);
-    }
-    if (!replacements.size) {
-      return toast(failures.length
-        ? `Conversion failed for ${failures.length} image${failures.length === 1 ? '' : 's'}: ${failures[0]}`
-        : 'All images are already vectors.', true);
-    }
-    if (project !== current) throw new Error('The project changed while converting. Try again.');
-    if (change(candidate => {
-      for (const logo of candidate.customLogos || []) if (replacements.has(logo.dataUrl)) logo.dataUrl = replacements.get(logo.dataUrl);
-      for (const device of candidate.devices || []) {
-        for (const group of device.groups || []) if (replacements.has(group.logo)) group.logo = replacements.get(group.logo);
-      }
-      if (candidate.branding && replacements.has(candidate.branding.favicon)) candidate.branding.favicon = replacements.get(candidate.branding.favicon);
-    })) {
-      const skipped = failures.length ? ` Skipped ${failures.length}: ${failures[0]}` : '';
-      toast(`Converted ${replacements.size} image${replacements.size === 1 ? '' : 's'} to SVG.${skipped}`, Boolean(failures.length));
-    }
-  } catch (error) {
-    closeVectorizeProgress();
-    toast(`Conversion failed: ${error.message}`, true);
-  }
-});
-
 const exportOptions = () => ({ hideNetworkDetails: $('#export-hide-network').checked, customTerms: $('#export-custom-terms').value });
 let exportPreviewFrame;
 let exportPreviewToken = 0;

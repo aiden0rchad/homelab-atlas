@@ -25,8 +25,6 @@ type atlasServer struct {
 	defaults    *defaultProjectStore
 	branding    *jsonFileStore
 	uploads     *uploadStore
-	vectorizer  *vectorizeClient
-	vectorizeJobs *vectorizeJobStore
 }
 
 type staticAsset struct {
@@ -40,7 +38,7 @@ type staticRepresentation struct {
 	etag string
 }
 
-func newAtlasServer(public fs.FS, defaults *defaultProjectStore, branding *jsonFileStore, uploads *uploadStore, vectorizer *vectorizeClient) (*atlasServer, error) {
+func newAtlasServer(public fs.FS, defaults *defaultProjectStore, branding *jsonFileStore, uploads *uploadStore) (*atlasServer, error) {
 	assets, assetPrefix, err := loadStaticAssets(public)
 	if err != nil {
 		return nil, err
@@ -54,10 +52,7 @@ func newAtlasServer(public fs.FS, defaults *defaultProjectStore, branding *jsonF
 	if uploads == nil {
 		uploads = &uploadStore{}
 	}
-	if vectorizer == nil {
-		vectorizer = newVectorizeClient("")
-	}
-	return &atlasServer{assets: assets, assetPrefix: assetPrefix, defaults: defaults, branding: branding, uploads: uploads, vectorizer: vectorizer, vectorizeJobs: newVectorizeJobStore()}, nil
+	return &atlasServer{assets: assets, assetPrefix: assetPrefix, defaults: defaults, branding: branding, uploads: uploads}, nil
 }
 
 func loadStaticAssets(public fs.FS) (map[string]staticAsset, string, error) {
@@ -185,18 +180,6 @@ func (server *atlasServer) ServeHTTP(writer http.ResponseWriter, request *http.R
 		server.serveUploads(writer, request)
 		return
 	}
-	if request.URL.Path == "/api/vectorize/jobs" {
-		server.serveVectorizeJobCreate(writer, request)
-		return
-	}
-	if strings.HasPrefix(request.URL.Path, "/api/vectorize/jobs/") {
-		server.serveVectorizeJobStatus(writer, request)
-		return
-	}
-	if request.URL.Path == "/api/vectorize" {
-		server.serveVectorize(writer, request)
-		return
-	}
 	server.serveStatic(writer, request)
 }
 
@@ -306,8 +289,8 @@ func writeBody(writer http.ResponseWriter, request *http.Request, status int, co
 	}
 }
 
-func serve(address string, public fs.FS, defaults *defaultProjectStore, branding *jsonFileStore, uploads *uploadStore, vectorizer *vectorizeClient) error {
-	handler, err := newAtlasServer(public, defaults, branding, uploads, vectorizer)
+func serve(address string, public fs.FS, defaults *defaultProjectStore, branding *jsonFileStore, uploads *uploadStore) error {
+	handler, err := newAtlasServer(public, defaults, branding, uploads)
 	if err != nil {
 		return err
 	}

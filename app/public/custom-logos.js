@@ -74,7 +74,7 @@ export function pngInfo(dataUrl) {
   return parsePng(dataUrl).info;
 }
 
-const isUploadedLogo = value => isUploadReference(value, '.png') || isUploadReference(value, '.svg');
+const isUploadedLogo = value => ['.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico'].some(extension => isUploadReference(value, extension));
 
 export function svgLogoDataUrlIsSafe(value) {
   if (typeof value !== 'string' || value.length > CUSTOM_LOGO_LIMITS.svgDataUrlChars) return false;
@@ -192,73 +192,3 @@ export function stripSafeSvgDoctype(text) {
 
 export const svgTextHasUnsafeContent = text => /<!DOCTYPE|<!ENTITY|<script\b|\son[a-z]+\s*=|<foreignObject\b|<(?:animate|animateMotion|animateTransform|set)\b|<\?xml-stylesheet|@import/i.test(stripSafeSvgDoctype(text)) || hasExternalSvgUrl(text);
 
-function svgIsSafe(text) {
-  if (svgTextHasUnsafeContent(text)) return false;
-  const document = new DOMParser().parseFromString(text, 'image/svg+xml');
-  if (document.querySelector('parsererror') || document.documentElement.localName !== 'svg') return false;
-  for (const element of document.querySelectorAll('*')) {
-    for (const attribute of element.attributes) {
-      const name = attribute.name.toLowerCase();
-      const value = attribute.value.trim();
-      if (name.startsWith('on') || ((name === 'href' || name.endsWith(':href')) && value && !value.startsWith('#')) || hasExternalSvgUrl(value)) return false;
-    }
-  }
-  return true;
-}
-
-const readFile = (file, method) => new Promise((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve(reader.result);
-  reader.onerror = () => reject(new Error('Could not read that logo file.'));
-  reader[method](file);
-});
-
-const decodeImage = source => new Promise((resolve, reject) => {
-  const image = new Image();
-  image.onload = () => resolve(image);
-  image.onerror = () => reject(new Error('This image cannot be decoded by the browser.'));
-  image.src = source;
-});
-
-function rasterToSvgDataUrl(raster, width, height) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><image width="${width}" height="${height}" href="${raster}"/></svg>`;
-  return `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(svg)))}`;
-}
-
-export async function normalizeLogoUpload(file, { id, label, background }) {
-  if (!(file instanceof File) || !file.size) fail('Choose a logo file.');
-  if (file.size > CUSTOM_LOGO_LIMITS.uploadBytes) fail('Logo files must be 2 MB or smaller.');
-  const extensionMime = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', svg: 'image/svg+xml' }[file.name.split('.').pop().toLowerCase()];
-  const mime = file.type.toLowerCase() === 'image/jpg' ? 'image/jpeg' : file.type.toLowerCase() || extensionMime;
-  if (!['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'].includes(mime)) fail('Choose a PNG, JPG, WebP, or SVG file.');
-  let source;
-  if (mime === 'image/svg+xml') {
-    const text = await readFile(file, 'readAsText');
-    if (!svgIsSafe(text)) fail('This SVG contains unsupported or unsafe content.');
-    source = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(text)))}`;
-  } else {
-    source = await readFile(file, 'readAsDataURL');
-  }
-  const image = await decodeImage(source);
-  const sourceWidth = image.naturalWidth;
-  const sourceHeight = image.naturalHeight;
-  if (!sourceWidth || !sourceHeight || sourceWidth > CUSTOM_LOGO_LIMITS.sourceSide || sourceHeight > CUSTOM_LOGO_LIMITS.sourceSide || sourceWidth * sourceHeight > CUSTOM_LOGO_LIMITS.sourcePixels) fail('Logo dimensions exceed 4096px or 16 million pixels.');
-  const scale = Math.min(1, CUSTOM_LOGO_LIMITS.storedSide / Math.max(sourceWidth, sourceHeight));
-  let width = Math.max(1, Math.round(sourceWidth * scale));
-  let height = Math.max(1, Math.round(sourceHeight * scale));
-  let dataUrl;
-  do {
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    canvas.getContext('2d').drawImage(image, 0, 0, width, height);
-    dataUrl = rasterToSvgDataUrl(canvas.toDataURL('image/png'), width, height);
-    if (dataUrl.length <= CUSTOM_LOGO_LIMITS.svgDataUrlChars) break;
-    width = Math.floor(width * .8);
-    height = Math.floor(height * .8);
-  } while (width >= 16 && height >= 16);
-  if (dataUrl.length > CUSTOM_LOGO_LIMITS.svgDataUrlChars) fail('This logo cannot be stored under the project size limit.');
-  const logo = { id, label: label.trim(), dataUrl, background };
-  validateCustomLogo(logo);
-  return logo;
-}
