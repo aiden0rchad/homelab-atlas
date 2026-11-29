@@ -211,6 +211,8 @@ func (server *atlasServer) serveStatic(writer http.ResponseWriter, request *http
 	cleaned := path.Clean(request.URL.Path)
 	if request.URL.Path == "/dashboard/" {
 		cleaned = "/dashboard"
+	} else if strings.HasPrefix(request.URL.Path, "/help/") && strings.HasSuffix(request.URL.Path, "/") {
+		cleaned = path.Clean(request.URL.Path)
 	} else if cleaned != request.URL.Path || strings.Contains(cleaned, "\\") {
 		http.NotFound(writer, request)
 		return
@@ -228,6 +230,15 @@ func (server *atlasServer) serveStatic(writer http.ResponseWriter, request *http
 		name = "index.html"
 	case "dashboard":
 		name = "dashboard.html"
+	case "help":
+		name = "help/index.html"
+	}
+	if _, ok := server.assets[name]; !ok && strings.HasPrefix(name, "help/") {
+		if _, ok := server.assets[name+"/index.html"]; ok {
+			name += "/index.html"
+		} else if _, ok := server.assets[name+".html"]; ok {
+			name += ".html"
+		}
 	}
 	asset, ok := server.assets[name]
 	if !ok {

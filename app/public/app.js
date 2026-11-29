@@ -16,6 +16,11 @@ import {
 import { DEFAULT_PROJECT_STORAGE_KEY, resolveStoredProject } from './project-storage.js';
 
 const $ = selector => document.querySelector(selector);
+document.addEventListener('keydown', event => {
+  if (event.key !== 'F1' || event.repeat) return;
+  event.preventDefault();
+  window.open('/help/', '_blank', 'noopener');
+});
 const STORAGE_KEY = 'homelab-atlas.project';
 const TAB_ID = uid('tab');
 const templates = [

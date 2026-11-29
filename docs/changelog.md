@@ -2,6 +2,12 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.21.2] - 2026-11-29
+
+### Added
+
+- Pressing **F1** in the editor or dashboard now opens the documentation in a new tab. The docs are built into the app and served locally, so they work fully offline.
+
 ## [0.21.1] - 2026-11-29
 
 ### Changed
@@ -324,3 +330,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.18.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.18.0
 [0.21.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.0
 [0.21.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.1
+[0.21.2]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.2
