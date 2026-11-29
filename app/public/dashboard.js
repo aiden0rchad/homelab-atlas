@@ -6,11 +6,6 @@ import { resolveStoredProject } from './project-storage.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const $ = selector => document.querySelector(selector);
-document.addEventListener('keydown', event => {
-  if (event.key !== 'F1' || event.repeat) return;
-  event.preventDefault();
-  window.open('/help/', '_blank', 'noopener');
-});
 const afterPaint = callback => typeof requestAnimationFrame === 'function' ? requestAnimationFrame(callback) : setTimeout(callback, 0);
 async function readStoredProject() {
   let raw;

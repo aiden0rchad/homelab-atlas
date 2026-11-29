@@ -6,6 +6,5 @@ app/**/*_test.go
 !deploy/
 !deploy/Dockerfile
 !docs/
-!docs/**
-docs/node_modules
+!docs/THIRD_PARTY_NOTICES.md
 !LICENSE
