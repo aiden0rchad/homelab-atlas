@@ -108,35 +108,8 @@ async function registerUploadedLogo(file) {
 
 const IMAGE_ACCEPT = '.png,.jpg,.jpeg,.webp,.svg,.ico,image/png,image/jpeg,image/webp,image/svg+xml,image/x-icon,image/vnd.microsoft.icon';
 
-async function applyGroupLogo(file, deviceId, groupId) {
-  const current = project;
-  const logo = await registerUploadedLogo(file);
-  if (project !== current) throw new Error('The project changed while the group logo was uploading. Try again.');
-  if (change(candidate => {
-    candidate.customLogos.push(logo);
-    candidate.devices.find(item => item.id === deviceId).groups.find(group => group.id === groupId).logo = logo.dataUrl;
-  })) toast('Group logo updated.');
-}
-
-function chooseGroupLogo(deviceId, groupId) {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = IMAGE_ACCEPT;
-  input.hidden = true;
-  const cleanup = () => input.remove();
-  input.addEventListener('cancel', cleanup);
-  input.addEventListener('change', async event => {
-    cleanup();
-    const file = event.target.files?.[0];
-    if (!file) return;
-    try {
-      await applyGroupLogo(file, deviceId, groupId);
-    } catch (error) {
-      toast(error.message);
-    }
-  });
-  document.body.append(input);
-  input.click();
+function chooseGroupLogo(deviceId, groupId, opener) {
+  openSingleLogoDialog('group', { deviceId, groupId }, opener);
 }
 
 function toast(message, persistent = false) {
@@ -622,7 +595,7 @@ function groupElement(group, index, count) {
   element.dataset.group = group.id;
   const logo = group.logo
     ? `<button type="button" class="group-logo-button" data-group-logo aria-label="Replace group logo"><img src="${escapeHtml(group.logo)}" alt=""></button><button type="button" class="group-logo-clear danger" data-group-logo-clear title="Remove group logo" aria-label="Remove group logo">${icon('close')}</button>`
-    : `<button type="button" class="group-logo-button empty" data-group-logo aria-label="Upload group logo">${icon('add')}</button>`;
+    : `<button type="button" class="group-logo-button empty" data-group-logo aria-label="Choose group logo">${icon('add')}</button>`;
   element.innerHTML = `<div class="group-head"><span class="group-logo-wrap">${logo}</span><input data-group-name maxlength="120" aria-label="Group name"><label class="group-side-toggle" title="Put this group in the same row as other groups marked side by side"><input type="checkbox" data-group-side-by-side ${group.sideBySide ? 'checked' : ''} aria-label="Put this group side by side with other marked groups"><span>Side by side with other marked groups</span></label><span class="group-actions"><button type="button" data-group-up class="mini" aria-label="Move group up" ${index === 0 ? 'disabled' : ''}>${icon('up')}</button><button type="button" data-group-down class="mini" aria-label="Move group down" ${index === count - 1 ? 'disabled' : ''}>${icon('down')}</button><button type="button" data-add-services>${icon('add')}Apps</button><button type="button" data-remove-group class="danger" aria-label="Remove group">${icon('close')}</button></span></div><div class="service-list"></div>`;
   element.querySelector('[data-group-name]').value = group.name;
   element.querySelector('.service-list').replaceChildren(...group.services.map(service => {
@@ -804,7 +777,7 @@ $('#inspector-content').addEventListener('click', event => {
         if (target >= 0 && target < groups.length) groups.splice(target, 0, groups.splice(index, 1)[0]);
       });
     } else if (button.matches('[data-group-logo]')) {
-      chooseGroupLogo(deviceId, groupId);
+      chooseGroupLogo(deviceId, groupId, button);
     } else if (button.matches('[data-group-logo-clear]')) {
       if (change(candidate => { candidate.devices.find(item => item.id === deviceId).groups.find(group => group.id === groupId).logo = ''; })) toast('Group logo removed.');
     } else if (button.matches('[data-remove-group]')) {
@@ -904,7 +877,7 @@ function openLogoPicker(target, opener) {
   $('#logo-search').value = '';
   $('#logo-search').placeholder = target.mode === 'network' ? 'Provider, country, or network…' : 'Jellyfin, device, backup…';
   $('#logo-dialog-eyebrow').textContent = target.mode === 'service-add' ? 'Service catalog' : 'Logo catalog';
-  $('#logo-dialog-title').textContent = target.mode === 'service-add' ? 'Add services' : target.mode === 'network' ? (target.field === 'icon' ? 'Choose network logo' : 'Choose secondary logo') : target.mode === 'device' ? 'Choose device icon' : 'Change service logo';
+  $('#logo-dialog-title').textContent = target.mode === 'service-add' ? 'Add services' : target.mode === 'network' ? (target.field === 'icon' ? 'Choose network logo' : 'Choose secondary logo') : target.mode === 'device' ? 'Choose device icon' : target.mode === 'group' ? 'Change group logo' : 'Change service logo';
   const multiple = target.mode === 'service-add';
   for (const id of ['selection-count', 'add-custom', 'add-selected']) $(`#${id}`).hidden = !multiple;
   $('#logo-browser').hidden = false;
@@ -923,6 +896,7 @@ function pickerTargetExists(state = logoDialogState, source = project) {
   if (!device) return false;
   if (state.mode === 'device') return true;
   const group = device.groups.find(item => item.id === state.groupId);
+  if (state.mode === 'group') return Boolean(group);
   return Boolean(group && (state.mode === 'service-add' || group.services.some(service => service.id === state.serviceId)));
 }
 
@@ -931,6 +905,12 @@ function currentPickerLogo() {
   if (state.mode === 'network') return project.networks.find(item => item.id === state.networkId)?.[state.field] ?? '';
   const device = project.devices.find(item => item.id === state.deviceId);
   if (state.mode === 'device') return device?.icon;
+  if (state.mode === 'group') {
+    const value = device?.groups.find(item => item.id === state.groupId)?.logo || '';
+    return LOGOS.find(logo => logoDataUri(logo.id, project.customLogos) === value)?.id
+      || customLogoEntries(project.customLogos).find(logo => logo.dataUrl === value)?.id
+      || value;
+  }
   return device?.groups.find(item => item.id === state.groupId)?.services.find(item => item.id === state.serviceId)?.logo;
 }
 
@@ -1036,6 +1016,7 @@ $('#logo-grid').addEventListener('click', event => {
 function assignPickerLogo(candidate, state, id) {
   if (state.mode === 'network') candidate.networks.find(network => network.id === state.networkId)[state.field] = id;
   else if (state.mode === 'device') candidate.devices.find(device => device.id === state.deviceId).icon = id;
+  else if (state.mode === 'group') candidate.devices.find(device => device.id === state.deviceId).groups.find(group => group.id === state.groupId).logo = logoDataUri(id, candidate.customLogos);
   else candidate.devices.find(device => device.id === state.deviceId).groups.find(group => group.id === state.groupId).services.find(service => service.id === state.serviceId).logo = id;
 }
 
@@ -1271,6 +1252,7 @@ $('#logo-dialog').addEventListener('close', () => {
   if (opener?.isConnected) opener.focus();
   else if (state?.mode === 'network' && selected === state.networkId) $(`#inspector-content [data-network-logo="${state.field}"]`)?.focus();
   else if (state?.mode === 'device' && selected === state.deviceId) $('#inspector-content [data-device-logo]')?.focus();
+  else if (state?.mode === 'group' && selected === state.deviceId) $(`#inspector-content [data-group="${CSS.escape(state.groupId)}"] [data-group-logo]`)?.focus();
   else if (state?.mode === 'service' && selected === state.deviceId) $(`#inspector-content [data-service="${CSS.escape(state.serviceId)}"] [data-service-logo]`)?.focus();
   else if (state?.mode === 'service-add' && selected === state.deviceId) $(`#inspector-content [data-group="${CSS.escape(state.groupId)}"] [data-add-services]`)?.focus();
 });

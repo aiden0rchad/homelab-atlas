@@ -2,6 +2,12 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.21.1] - 2026-11-29
+
+### Changed
+
+- Clicking a group logo now opens the same Logo catalog used for apps and services, with an option to upload a new image there instead of opening a separate file picker.
+
 ## [0.21.0] - 2026-11-29
 
 ### Removed
@@ -317,3 +323,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.17.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.17.0
 [0.18.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.18.0
 [0.21.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.0
+[0.21.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.1
