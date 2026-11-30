@@ -3,8 +3,6 @@ import { isUploadReference } from './uploads.js';
 export const CUSTOM_LOGO_LIMITS = {
   count: 32,
   uploadBytes: 2_000_000,
-  sourceSide: 4096,
-  sourcePixels: 16_000_000,
   storedSide: 512,
   dataUrlChars: 200_000,
   svgDataUrlChars: 400_000,

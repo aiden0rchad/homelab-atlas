@@ -2,6 +2,12 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.21.3] - 2026-11-30
+
+### Changed
+
+- Removed leftover constants and a legacy repair path from earlier logo upload implementations. No behavior change.
+
 ## [0.21.1] - 2026-11-29
 
 ### Changed
@@ -324,3 +330,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.18.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.18.0
 [0.21.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.0
 [0.21.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.1
+[0.21.3]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.3
