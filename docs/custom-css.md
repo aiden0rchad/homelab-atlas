@@ -66,6 +66,38 @@ g[data-device="dev-storage"] > rect:first-of-type {
 
 The same rule works in the editor and the dashboard because both render the diagram as inline SVG. The theme sets the default `fill` and `stroke` as attributes, and these CSS declarations override them. Device IDs are stable in the project, so the rule survives renames and moves. Use the browser element inspector if you are not sure which card is which, or open the saved project ZIP and read `project.json`.
 
+## Dashboard link hover
+
+On the dashboard, apps with a link are wrapped in `<a class="service-link">`. Hovering or keyboard-focusing the link highlights the first `<rect>` inside the service tile. Change that border like this:
+
+```css
+.diagram a.service-link:hover > g > rect:first-of-type,
+.diagram a.service-link:focus-visible > g > rect:first-of-type {
+  stroke: #ff4d6d;
+  stroke-width: 4;
+}
+```
+
+Target one app with its service ID from `project.json`:
+
+```css
+.diagram a.service-link:hover > g[data-service="svc-atlas-a-0"] > rect:first-of-type {
+  stroke: #ffd166;
+  stroke-width: 3;
+}
+```
+
+Remove the highlight entirely:
+
+```css
+.diagram a.service-link:hover > g > rect:first-of-type,
+.diagram a.service-link:focus-visible > g > rect:first-of-type {
+  stroke: none;
+}
+```
+
+The built-in rule uses `stroke: var(--diagram-accent)` and `stroke-width: 2.5`, based on the diagram theme, so these declarations override both hover and keyboard focus. This only affects the live dashboard; links and CSS are omitted from SVG/PNG exports.
+
 ## Safety and limits
 
 - CSS is limited to 20,000 characters per theme and 120,000 across all themes.
