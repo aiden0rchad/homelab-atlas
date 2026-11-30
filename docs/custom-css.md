@@ -66,6 +66,88 @@ g[data-device="dev-storage"] > rect:first-of-type {
 
 The same rule works in the editor and the dashboard because both render the diagram as inline SVG. The theme sets the default `fill` and `stroke` as attributes, and these CSS declarations override them. Device IDs are stable in the project, so the rule survives renames and moves. Use the browser element inspector if you are not sure which card is which, or open the saved project ZIP and read `project.json`.
 
+## Service tiles and hardware panels
+
+Linked and unlinked apps render as `<g data-service="…">`. The tile background is the first `<rect>`; the logo plate, when present, is another `<rect>` inside the same group:
+
+```css
+/* All service tile backgrounds */
+g[data-service] > rect:first-of-type {
+  fill: #16233a;
+  stroke: #55d6c9;
+  stroke-width: 2;
+}
+
+/* Service logo plate */
+g[data-service] > rect:not(:first-of-type) { fill: #f8fafc; }
+```
+
+A device with two or more hardware facts gets a panel `<rect>` with `rx="7"` and a `stroke`. The device logo plate also uses `rx="7"`, but it has no `stroke`, so include that attribute to target only the panel:
+
+```css
+g[data-device] > rect[rx="7"][stroke] {
+  fill: #2a1f3d;
+  stroke: #a78bfa;
+  stroke-width: 2;
+}
+```
+
+With only one hardware fact there is no panel rectangle, so this rule has nothing to style.
+
+## Group containers and network nodes
+
+Groups after the first render an inset `<rect rx="8">` inside the device card. Network nodes use `<g data-network="…">`:
+
+```css
+/* Group inset panel */
+g[data-device] > g > rect[rx="8"] { fill: #1b2430; stroke: #55d6c9; }
+
+/* Network node background and icon backdrop */
+g[data-network] > rect:first-of-type { fill: #16233a; stroke: #55d6c9; }
+g[data-network] > rect:nth-of-type(2) { fill: #55d6c9; fill-opacity: .2; }
+```
+
+## VLAN chips
+
+VLAN chips are plain `<g>` elements with no data attribute. They use a background rect with `rx="6"`, a thin color stripe with `rx="1.5"`, and a text label:
+
+```css
+svg > g:not([data-device]):not([data-network]) > rect[rx="6"] {
+  fill: #1b2430;
+  stroke: #55d6c9;
+  stroke-width: 2;
+}
+svg > g:not([data-device]):not([data-network]) > rect[rx="1.5"] { fill: #f0a36a; }
+svg > g:not([data-device]):not([data-network]) > text { fill: #ffffff; font-size: 14px; }
+```
+
+Because VLAN groups have no data attribute, target one by position if needed:
+
+```css
+svg > g:not([data-device]):not([data-network]):nth-of-type(4) > rect[rx="6"] {
+  fill: #2a1f3d;
+}
+```
+
+## Device name text
+
+Inside a device card, the role line is the first direct `<text>` child and the device name is the second:
+
+```css
+/* Every device name */
+g[data-device] > text:nth-of-type(2) {
+  font-size: 34px;
+  font-weight: 800;
+  font-family: "Inter", system-ui, sans-serif;
+  fill: #ffffff;
+}
+
+/* One device, by its ID from project.json */
+g[data-device="dev-storage"] > text:nth-of-type(2) { font-size: 40px; }
+```
+
+The renderer computes the name's size, wrapping, and card header height in JavaScript (`nameGeometry()` in `model.js`). CSS changes only the visual size and does not reflow the card, so a large increase can overlap the network label or clip. For a permanent larger size that fits correctly, change `nameGeometry()` instead.
+
 ## Dashboard link hover
 
 On the dashboard, apps with a link are wrapped in `<a class="service-link">`. Hovering or keyboard-focusing the link highlights the first `<rect>` inside the service tile. Change that border like this:
