@@ -2,6 +2,12 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.22.2] - 2026-12-02
+
+### Fixed
+
+- Service links are no longer cleared when importing a project from schema 10, 11, or 12. The migration preserved links only through schema 9, so a Save project → Import project roundtrip with an older project silently dropped every link. Schema 13 roundtrips were unaffected.
+
 ## [0.22.1] - 2026-12-02
 
 ### Changed
@@ -357,3 +363,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.21.4]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.4
 [0.22.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.0
 [0.22.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.1
+[0.22.2]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.2

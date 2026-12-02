@@ -93,7 +93,7 @@ Imports are validated in their original schema before migration, then validated 
 | 9–10 | Add `backgroundScope: "both"` |
 | 11 | Move `css`/`background`/`backgroundScope` into one theme; add `activeTheme`, `dailyBackground`, and per-service `iconSize`/`showName` |
 | 12 | Add `iconSize: 42` to devices and `iconSize: 28` to groups |
-| 1–12 | Add empty service links where needed, then replace every remaining legacy image data URL with an upload reference |
+| 1–12 | Add empty service links where needed (older links are preserved), then replace every remaining legacy image data URL with an upload reference |
 
 `device.iconSize` and `group.iconSize` are integers from 16 through 64 diagram units. They set the size of the icon drawn in the device card header and the group logo, respectively.
 

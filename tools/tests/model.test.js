@@ -164,17 +164,50 @@ test('device and group icon sizes are validated', () => {
   }
 });
 
-test('schema 12 imports backfill device and group icon sizes', () => {
+test('schema 12 imports backfill device and group icon sizes and keep service links', () => {
   const project = sampleProject();
   project.schemaVersion = 12;
+  project.devices[0].groups[0].services[0].link = 'https://atlas.example.test/';
   for (const device of project.devices) {
     delete device.iconSize;
     for (const group of device.groups) delete group.iconSize;
   }
+  const before = structuredClone(project);
   const migrated = parseProject(JSON.stringify(project));
+  assert.deepEqual(project, before);
   assert.equal(migrated.schemaVersion, SCHEMA_VERSION);
   assert.equal(migrated.devices.every(device => device.iconSize === 42), true);
   assert.equal(migrated.devices.every(device => device.groups.every(group => group.iconSize === 28)), true);
+  assert.equal(migrated.devices[0].groups[0].services[0].link, 'https://atlas.example.test/');
+  assert.equal(migrated.devices[0].groups[0].services[1].link, '');
+});
+
+test('schema 10 and 11 imports keep service links', () => {
+  for (const version of [10, 11]) {
+    const project = sampleProject();
+    project.schemaVersion = version;
+    delete project.themes;
+    delete project.activeTheme;
+    delete project.dailyBackground;
+    project.css = '';
+    project.background = '';
+    if (version === 11) project.backgroundScope = 'both';
+    for (const device of project.devices) {
+      delete device.iconSize;
+      for (const group of device.groups) {
+        delete group.iconSize;
+        for (const service of group.services) {
+          delete service.iconSize;
+          delete service.showName;
+        }
+      }
+    }
+    project.devices[0].groups[0].services[0].link = 'https://atlas.example.test/';
+    const migrated = parseProject(JSON.stringify(project));
+    assert.equal(migrated.schemaVersion, SCHEMA_VERSION, version);
+    assert.equal(migrated.devices[0].groups[0].services[0].link, 'https://atlas.example.test/', version);
+    assert.equal(migrated.devices[0].groups[0].services[1].link, '', version);
+  }
 });
 
 test('background and group logos accept ICO data URLs', () => {

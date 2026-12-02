@@ -213,7 +213,7 @@ export function parseProject(text) {
             service.iconSize = 28;
             service.showName = true;
           }
-          if (version === 7 || version === 8 || version === 9 || (version === 5 && typeof service.link === 'string')) continue;
+          if (version >= 7 || (version === 5 && typeof service.link === 'string')) continue;
           service.link = '';
         }
       }
