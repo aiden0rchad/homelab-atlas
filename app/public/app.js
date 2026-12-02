@@ -990,7 +990,10 @@ async function deleteUploadedLogo(id) {
     await deleteUpload(logo.dataUrl);
     if (change(candidate => { candidate.customLogos = candidate.customLogos.filter(item => item.id !== id); })) {
       logoSelection.delete(id);
-      logoDialogState?.drafts.delete(id);
+      if (logoDialogState) {
+        logoDialogState.project = project;
+        logoDialogState.drafts.delete(id);
+      }
       renderLogos();
       toast('Uploaded logo deleted.');
     }

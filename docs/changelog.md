@@ -2,6 +2,12 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.21.4] - 2026-12-02
+
+### Fixed
+
+- Uploading an image after deleting another logo in the same Logo catalog session now works. Deleting a logo kept the dialog bound to an outdated project object, which silently discarded the next upload.
+
 ## [0.21.3] - 2026-11-30
 
 ### Changed
@@ -331,3 +337,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.21.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.0
 [0.21.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.1
 [0.21.3]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.3
+[0.21.4]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.4
