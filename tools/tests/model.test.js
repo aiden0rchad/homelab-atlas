@@ -30,9 +30,11 @@ function stripModernFields(project) {
   delete project.branding;
   for (const device of project.devices) {
     delete device.groupLayout;
+    delete device.iconSize;
     for (const group of device.groups) {
       delete group.logo;
       delete group.sideBySide;
+      delete group.iconSize;
       for (const service of group.services) {
         delete service.iconSize;
         delete service.showName;
@@ -82,7 +84,9 @@ test('theme background placement controls the diagram image and defaults to both
   delete migrated.activeTheme;
   delete migrated.dailyBackground;
   for (const device of migrated.devices) {
+    delete device.iconSize;
     for (const group of device.groups) {
+      delete group.iconSize;
       for (const service of group.services) {
         delete service.iconSize;
         delete service.showName;
@@ -132,6 +136,45 @@ test('per-service icon size and hidden name are respected', () => {
   const svg = renderProject(project);
   assert.match(svg, new RegExp(`<image href="[^"]+" x="[^"]+" y="[^"]+" width="32" height="32"`, 'u'));
   assert.match(svg, new RegExp(`<title>${service.name}</title>`, 'u'));
+});
+
+test('per-device and per-group icon sizes are respected', () => {
+  const project = sampleProject();
+  assert.equal(project.devices.every(device => device.iconSize === 42), true);
+  assert.equal(project.devices.every(device => device.groups.every(group => group.iconSize === 28)), true);
+  project.devices[0].iconSize = 56;
+  const group = project.devices[0].groups[0];
+  group.logo = 'data:image/png;base64,AAAA';
+  group.iconSize = 40;
+  const svg = renderProject(project);
+  assert.match(svg, /<image href="[^"]+" x="[^"]+" y="[^"]+" width="56" height="56"/u);
+  assert.match(svg, /<image href="data:image\/png;base64,AAAA" x="[^"]+" y="[^"]+" width="40" height="40"/u);
+  assert.equal(validateProject(project), true);
+});
+
+test('device and group icon sizes are validated', () => {
+  const project = sampleProject();
+  for (const [record, key] of [[project.devices[0], 'iconSize'], [project.devices[0].groups[0], 'iconSize']]) {
+    for (const value of [15, 65, 20.5, '42', null]) {
+      record[key] = value;
+      assert.throws(() => validateProject(project), /icon size/u);
+    }
+    record[key] = 42;
+    assert.equal(validateProject(project), true);
+  }
+});
+
+test('schema 12 imports backfill device and group icon sizes', () => {
+  const project = sampleProject();
+  project.schemaVersion = 12;
+  for (const device of project.devices) {
+    delete device.iconSize;
+    for (const group of device.groups) delete group.iconSize;
+  }
+  const migrated = parseProject(JSON.stringify(project));
+  assert.equal(migrated.schemaVersion, SCHEMA_VERSION);
+  assert.equal(migrated.devices.every(device => device.iconSize === 42), true);
+  assert.equal(migrated.devices.every(device => device.groups.every(group => group.iconSize === 28)), true);
 });
 
 test('background and group logos accept ICO data URLs', () => {
@@ -768,6 +811,7 @@ test('manual layout keeps tall content and places new devices below it', () => {
     name: 'Services',
     logo: '',
     sideBySide: false,
+    iconSize: 28,
     services: Array.from({ length: 800 }, (_, index) => ({ id: `service-${index}`, logo: 'generic', name: 'Service', count: 1, link: '', iconSize: 28, showName: true })),
   }];
   project.devices = [tall];

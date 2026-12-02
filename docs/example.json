@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 12,
+  "schemaVersion": 13,
   "revision": 1,
   "title": "Home Lab",
   "subtitle": "Private infrastructure · Local services · Built to last",
@@ -90,6 +90,7 @@
       "icon": "truenas",
       "accent": "#55d6c9",
       "network": "20 Servers",
+      "iconSize": 42,
       "hardware": [
         "i5-13500 · 32 GB RAM",
         "5 × 26 TB · RAIDZ1",
@@ -101,6 +102,7 @@
           "name": "Containers",
           "logo": "",
           "sideBySide": false,
+          "iconSize": 28,
           "services": [
             {
               "id": "svc-atlas-a-0",
@@ -289,6 +291,7 @@
           "name": "Data services",
           "logo": "",
           "sideBySide": false,
+          "iconSize": 28,
           "services": [
             {
               "id": "svc-atlas-b-0",
@@ -337,6 +340,7 @@
       "icon": "unraid",
       "accent": "#f28a61",
       "network": "20 Servers",
+      "iconSize": 42,
       "hardware": [
         "i9-10900K · 32 GB RAM",
         "RTX 3060 · 12 GB",
@@ -348,6 +352,7 @@
           "name": "Containers",
           "logo": "",
           "sideBySide": false,
+          "iconSize": 28,
           "services": [
             {
               "id": "svc-relay-a-0",
@@ -518,6 +523,7 @@
           "name": "Home automation",
           "logo": "",
           "sideBySide": false,
+          "iconSize": 28,
           "services": [
             {
               "id": "svc-relay-b-0",
@@ -566,6 +572,7 @@
       "icon": "amd",
       "accent": "#a78bfa",
       "network": "40 Lab",
+      "iconSize": 42,
       "hardware": [
         "Ryzen AI Max+ 395",
         "128 GB unified memory",
@@ -577,6 +584,7 @@
           "name": "Inference",
           "logo": "",
           "sideBySide": false,
+          "iconSize": 28,
           "services": [
             {
               "id": "svc-vector-0",
@@ -634,6 +642,7 @@
       "icon": "raspberry-pi",
       "accent": "#ef6f91",
       "network": "30 IoT",
+      "iconSize": 42,
       "hardware": [
         "Pi 4 · 4 GB RAM"
       ],
@@ -643,6 +652,7 @@
           "name": "Native services",
           "logo": "",
           "sideBySide": false,
+          "iconSize": 28,
           "services": [
             {
               "id": "svc-edge-0",
@@ -682,6 +692,7 @@
       "icon": "tailscale",
       "accent": "#f0a36a",
       "network": "50 Guest",
+      "iconSize": 42,
       "hardware": [
         "K3s · remote tunnel"
       ],
@@ -691,6 +702,7 @@
           "name": "Remote stack",
           "logo": "",
           "sideBySide": false,
+          "iconSize": 28,
           "services": [
             {
               "id": "svc-remote-0",

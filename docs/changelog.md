@@ -2,6 +2,17 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.22.0] - 2026-12-02
+
+### Added
+
+- Added a per-device **Icon size** control (16–64 diagram units, default 42) under **Details** in the inspector. The device icon, its plate, and the name spacing scale with the chosen size.
+- Added a per-group **Icon size** control (16–64 diagram units, default 28) in the group editor. The group logo and header height scale with the chosen size.
+
+### Changed
+
+- Project schema is now version 13. Devices gain `iconSize` and groups gain `iconSize`; schema 1–12 projects migrate automatically with the defaults above.
+
 ## [0.21.4] - 2026-12-02
 
 ### Fixed
@@ -338,3 +349,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.21.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.1
 [0.21.3]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.3
 [0.21.4]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.4
+[0.22.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.0

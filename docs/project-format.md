@@ -1,6 +1,6 @@
 # Project format
 
-**File → Save project** downloads a ZIP archive. It contains `project.json` (schema version 12), a small `manifest.json`, and every uploaded image the project references, under `uploads/`. **File → Import project** accepts that ZIP after strict validation. It also accepts legacy JSON exports from schema versions 1 through 11 as a migration path; embedded images in those files are uploaded to Atlas and replaced with upload references.
+**File → Save project** downloads a ZIP archive. It contains `project.json` (schema version 13), a small `manifest.json`, and every uploaded image the project references, under `uploads/`. **File → Import project** accepts that ZIP after strict validation. It also accepts legacy JSON exports from schema versions 1 through 12 as a migration path; embedded images in those files are uploaded to Atlas and replaced with upload references.
 
 The current project stays open if any validation or upload step fails. Atlas never writes a project back to disk in JSON form: the editable backup is the ZIP.
 
@@ -9,20 +9,20 @@ The current project stays open if any validation or upload step fails. Atlas nev
 | Entry | Required | Meaning |
 |---|---|---|
 | `project.json` | Yes | The project, at most 2 MB, matching the schema below |
-| `manifest.json` | No | `{ "format": "homelab-atlas-project", "formatVersion": 1, "schemaVersion": 12 }` |
+| `manifest.json` | No | `{ "format": "homelab-atlas-project", "formatVersion": 1, "schemaVersion": 13 }` |
 | `uploads/<sha256>.<ext>` | For each upload reference | The exact image bytes served by `/api/uploads` |
 
 `<ext>` is `png`, `jpg`, `webp`, `svg`, or `ico`. On import, Atlas uploads each included image to the destination server and rewrites the project to the returned `/api/uploads/...` reference. A referenced upload that is neither included in the ZIP nor already present on the server rejects the import. Files with unsafe names, duplicate names, encryption, unsupported compression, or a failed CRC are rejected.
 
 ## Migrating an older JSON backup
 
-A legacy JSON export is still accepted by **File → Import project**. Atlas validates it in its original schema, applies the migrations below, uploads any embedded `data:` images, and validates the result as schema version 12. There is no JSON export in the File menu, and a ZIP is the only format that preserves uploaded images without embedding them in the project text.
+A legacy JSON export is still accepted by **File → Import project**. Atlas validates it in its original schema, applies the migrations below, uploads any embedded `data:` images, and validates the result as schema version 13. There is no JSON export in the File menu, and a ZIP is the only format that preserves uploaded images without embedding them in the project text.
 
 ## Top-level fields
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schemaVersion` | integer | Must be `12` |
+| `schemaVersion` | integer | Must be `13` |
 | `revision` | integer | Browser conflict/change revision, from 0 through 1,000,000,000 |
 | `title`, `subtitle` | string | Diagram heading text, at most 120 characters each |
 | `theme` | string | `navy`, `light`, or `midnight` |
@@ -53,8 +53,8 @@ Each theme's `backgroundScope` is `stage`, `diagram`, or `both`. `stage` shows t
 |---|---|
 | Network | `id`, `name`, `kind`, `accent`, `icon`, `secondaryIcon` |
 | VLAN | `id`, `name`, `color` |
-| Device | `id`, `name`, `role`, `icon`, `accent`, `network`, `hardware`, `groups` |
-| Group | `id`, `name`, `logo`, `sideBySide`, `services` |
+| Device | `id`, `name`, `role`, `icon`, `accent`, `network`, `hardware`, `groups`, `iconSize` |
+| Group | `id`, `name`, `logo`, `sideBySide`, `services`, `iconSize` |
 | Service | `id`, `logo`, `name`, `count`, `link`, `iconSize`, `showName` |
 | Connection | `id`, `from`, `to`, `label` |
 | Layout | `mode`, `cards` |
@@ -79,7 +79,7 @@ Links appear only on the [dashboard](/dashboard). They are not rendered into SVG
 
 ## Migration
 
-Imports are validated in their original schema before migration, then validated again as schema version 12. The current project stays open if any step fails.
+Imports are validated in their original schema before migration, then validated again as schema version 13. The current project stays open if any step fails.
 
 | Old schema | Migration |
 |---|---|
@@ -92,7 +92,10 @@ Imports are validated in their original schema before migration, then validated 
 | 9 | Add a default `branding` block; convert the per-device `groupLayout` toggle into each group's `sideBySide` flag |
 | 9–10 | Add `backgroundScope: "both"` |
 | 11 | Move `css`/`background`/`backgroundScope` into one theme; add `activeTheme`, `dailyBackground`, and per-service `iconSize`/`showName` |
-| 1–11 | Add empty service links where needed, then replace every remaining legacy image data URL with an upload reference |
+| 12 | Add `iconSize: 42` to devices and `iconSize: 28` to groups |
+| 1–12 | Add empty service links where needed, then replace every remaining legacy image data URL with an upload reference |
+
+`device.iconSize` and `group.iconSize` are integers from 16 through 64 diagram units. They set the size of the icon drawn in the device card header and the group logo, respectively.
 
 Schema-5 projects came in two variants: upstream projects with discovery data and fork projects with service links. Both are accepted. Discovery bindings are validated before they are discarded, so malformed legacy data does not silently pass. Raw discovery snapshots were never stored in the project.
 
@@ -157,7 +160,7 @@ The group limit applies to each device array and to the whole project. Each obje
 
 ```json
 {
-  "schemaVersion": 12,
+  "schemaVersion": 13,
   "revision": 1,
   "title": "Small Lab",
   "subtitle": "Fictional example",

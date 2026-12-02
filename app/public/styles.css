@@ -214,7 +214,9 @@ input[type="checkbox"]:disabled { opacity: .5; cursor: default; }
 .group-logo-button.empty { border-style: dashed; border-color: var(--line); color: var(--muted); }
 .group-logo-button img { width: 100%; height: 100%; border-radius: 4px; object-fit: contain; }
 .group-logo-clear { min-height: 28px; padding: 0 7px; }
-.inspector .group-side-toggle { grid-column: 2 / 4; grid-row: 2; display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--muted); font-size: 10px; font-weight: 500; }
+.inspector .group-icon-size { grid-column: 2; grid-row: 2; display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--muted); font-size: 10px; white-space: nowrap; }
+.group-icon-size input { width: 64px; height: 26px; padding: 3px 6px; font-size: 11px; }
+.inspector .group-side-toggle { grid-column: 2 / 4; grid-row: 3; display: flex; align-items: center; gap: 6px; margin: 2px 0 0; color: var(--muted); font-size: 10px; font-weight: 500; }
 .group-side-toggle input { width: 14px; height: 14px; min-width: 14px; margin: 0; padding: 0; border-radius: 50%; }
 .group-head > input { grid-column: 2; grid-row: 1; }
 .group-actions { grid-column: 3; grid-row: 1; display: flex; align-items: center; gap: 3px; }

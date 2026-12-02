@@ -148,7 +148,7 @@ test('all custom backgrounds render at every image site in every theme', () => {
       project.networks[0].secondaryIcon = logo.id;
       project.devices[0].groups[0].services[0].logo = logo.id;
       project.devices[0].groups[0].services[0].name = logo.label;
-      project.devices[0].groups.push({ id: 'grp-custom-row', name: 'One', logo: '', sideBySide: false, services: [{ id: 'svc-custom-row', logo: logo.id, name: 'Row', count: 1, link: '', iconSize: 28, showName: true }] });
+      project.devices[0].groups.push({ id: 'grp-custom-row', name: 'One', logo: '', sideBySide: false, iconSize: 28, services: [{ id: 'svc-custom-row', logo: logo.id, name: 'Row', count: 1, link: '', iconSize: 28, showName: true }] });
       const svg = renderProject(project);
       const imageCount = svg.split(`<image href="${PNG}"`).length - 1;
       assert.equal(imageCount, 5, `${background} ${theme} image sites`);

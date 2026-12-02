@@ -3,7 +3,7 @@ import { validateCustomLogos } from './custom-logos.js';
 import { validateFaviconDataUrl } from './favicon.js';
 import { isImageReference } from './uploads.js';
 
-export const SCHEMA_VERSION = 12;
+export const SCHEMA_VERSION = 13;
 export const THEMES = ['navy', 'light', 'midnight'];
 export const DENSITIES = ['comfortable', 'compact'];
 export const LIMITS = {
@@ -26,7 +26,7 @@ export const LIMITS = {
   iconSizeMin: 16,
   iconSizeMax: 64,
 };
-const LEGACY_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+const LEGACY_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const LEGACY_BINDING_LIMIT = 1600;
 const LARGE_ICON_LABEL_LIMIT = 40;
 
@@ -114,35 +114,35 @@ export function sampleProject() {
     ],
     devices: [
       {
-        id: 'dev-storage', name: 'Atlas', role: 'TrueNAS / storage', icon: 'truenas', accent: '#55d6c9', network: '20 Servers',
+        id: 'dev-storage', name: 'Atlas', role: 'TrueNAS / storage', icon: 'truenas', accent: '#55d6c9', network: '20 Servers', iconSize: 42,
         hardware: ['i5-13500 · 32 GB RAM', '5 × 26 TB · RAIDZ1', '2 × 2 TB NVMe · mirror'],
         groups: [
-          { id: 'grp-infra', name: 'Containers', logo: '', sideBySide: false, services: services('atlas-a', [['nginx-proxy-manager', 'Proxy Manager'], ['adguard-home', 'AdGuard'], ['syncthing', 'DNS Sync'], ['portainer', 'Portainer'], ['dockge', 'Dockge'], ['homepage', 'Homepage'], ['gitea', 'Gitea'], ['uptime-kuma', 'Uptime Kuma'], ['searxng', 'SearXNG'], ['xwiki', 'XWiki'], ['docmost', 'Docmost'], ['prometheus', 'Metrics'], ['freshrss', 'FreshRSS'], ['paperless-ngx', 'Paperless'], ['immich', 'Immich'], ['nextcloud', 'Nextcloud'], ['vaultwarden', 'Vaultwarden'], ['tailscale', 'Tailscale'], ['nginx', 'Admin ingress'], ['wireguard', 'Net guards']]) },
-          { id: 'grp-cloud', name: 'Data services', logo: '', sideBySide: false, services: services('atlas-b', [['postgresql', 'Postgres', 2], ['redis', 'Redis'], ['minio', 'MinIO'], ['restic', 'Backups']]) },
+          { id: 'grp-infra', name: 'Containers', logo: '', sideBySide: false, iconSize: 28, services: services('atlas-a', [['nginx-proxy-manager', 'Proxy Manager'], ['adguard-home', 'AdGuard'], ['syncthing', 'DNS Sync'], ['portainer', 'Portainer'], ['dockge', 'Dockge'], ['homepage', 'Homepage'], ['gitea', 'Gitea'], ['uptime-kuma', 'Uptime Kuma'], ['searxng', 'SearXNG'], ['xwiki', 'XWiki'], ['docmost', 'Docmost'], ['prometheus', 'Metrics'], ['freshrss', 'FreshRSS'], ['paperless-ngx', 'Paperless'], ['immich', 'Immich'], ['nextcloud', 'Nextcloud'], ['vaultwarden', 'Vaultwarden'], ['tailscale', 'Tailscale'], ['nginx', 'Admin ingress'], ['wireguard', 'Net guards']]) },
+          { id: 'grp-cloud', name: 'Data services', logo: '', sideBySide: false, iconSize: 28, services: services('atlas-b', [['postgresql', 'Postgres', 2], ['redis', 'Redis'], ['minio', 'MinIO'], ['restic', 'Backups']]) },
         ],
       },
       {
-        id: 'dev-media', name: 'Relay', role: 'Unraid / media + voice', icon: 'unraid', accent: '#f28a61', network: '20 Servers',
+        id: 'dev-media', name: 'Relay', role: 'Unraid / media + voice', icon: 'unraid', accent: '#f28a61', network: '20 Servers', iconSize: 42,
         hardware: ['i9-10900K · 32 GB RAM', 'RTX 3060 · 12 GB', '7 data HDDs + 2 parity · NVMe mirror'],
         groups: [
-          { id: 'grp-media', name: 'Containers', logo: '', sideBySide: false, services: services('relay-a', [['jellyfin', 'Jellyfin'], ['sonarr', 'Sonarr', 3], ['radarr', 'Radarr'], ['prowlarr', 'Prowlarr'], ['bazarr', 'Bazarr', 3], ['seerr', 'Seerr'], ['sabnzbd', 'SABnzbd'], ['qbittorrent', 'qBittorrent'], ['tdarr', 'Tdarr', 3], ['open-webui', 'Open WebUI'], ['adguard-home', 'AdGuard'], ['grafana', 'Grafana'], ['postgresql', 'Postgres'], ['home-assistant', 'HA helper'], ['generic', 'llama.cpp'], ['music-assistant', 'Music Assistant'], ['mosquitto', 'Mosquitto'], ['node-red', 'Node-RED']]) },
-          { id: 'grp-ha', name: 'Home automation', logo: '', sideBySide: false, services: services('relay-b', [['home-assistant', 'Home Assistant'], ['node-red', 'Node-RED'], ['music-assistant', 'Music'], ['mosquitto', 'MQTT']]) },
+          { id: 'grp-media', name: 'Containers', logo: '', sideBySide: false, iconSize: 28, services: services('relay-a', [['jellyfin', 'Jellyfin'], ['sonarr', 'Sonarr', 3], ['radarr', 'Radarr'], ['prowlarr', 'Prowlarr'], ['bazarr', 'Bazarr', 3], ['seerr', 'Seerr'], ['sabnzbd', 'SABnzbd'], ['qbittorrent', 'qBittorrent'], ['tdarr', 'Tdarr', 3], ['open-webui', 'Open WebUI'], ['adguard-home', 'AdGuard'], ['grafana', 'Grafana'], ['postgresql', 'Postgres'], ['home-assistant', 'HA helper'], ['generic', 'llama.cpp'], ['music-assistant', 'Music Assistant'], ['mosquitto', 'Mosquitto'], ['node-red', 'Node-RED']]) },
+          { id: 'grp-ha', name: 'Home automation', logo: '', sideBySide: false, iconSize: 28, services: services('relay-b', [['home-assistant', 'Home Assistant'], ['node-red', 'Node-RED'], ['music-assistant', 'Music'], ['mosquitto', 'MQTT']]) },
         ],
       },
       {
-        id: 'dev-ai', name: 'Vector', role: 'Fedora / local AI', icon: 'amd', accent: '#a78bfa', network: '40 Lab',
+        id: 'dev-ai', name: 'Vector', role: 'Fedora / local AI', icon: 'amd', accent: '#a78bfa', network: '40 Lab', iconSize: 42,
         hardware: ['Ryzen AI Max+ 395', '128 GB unified memory', '2 TB NVMe'],
-        groups: [{ id: 'grp-ai', name: 'Inference', logo: '', sideBySide: false, services: services('vector', [['ollama', 'Ollama'], ['open-webui', 'Open WebUI'], ['qwen', 'Qwen', 3], ['n8n', 'n8n'], ['podman', 'Podman']]) }],
+        groups: [{ id: 'grp-ai', name: 'Inference', logo: '', sideBySide: false, iconSize: 28, services: services('vector', [['ollama', 'Ollama'], ['open-webui', 'Open WebUI'], ['qwen', 'Qwen', 3], ['n8n', 'n8n'], ['podman', 'Podman']]) }],
       },
       {
-        id: 'dev-edge', name: 'Edge Pi', role: 'Raspberry Pi / edge', icon: 'raspberry-pi', accent: '#ef6f91', network: '30 IoT',
+        id: 'dev-edge', name: 'Edge Pi', role: 'Raspberry Pi / edge', icon: 'raspberry-pi', accent: '#ef6f91', network: '30 IoT', iconSize: 42,
         hardware: ['Pi 4 · 4 GB RAM'],
-        groups: [{ id: 'grp-edge', name: 'Native services', logo: '', sideBySide: false, services: services('edge', [['nginx', 'nginx'], ['cloudflare', 'Cloudflare'], ['tailscale', 'Tailscale']]) }],
+        groups: [{ id: 'grp-edge', name: 'Native services', logo: '', sideBySide: false, iconSize: 28, services: services('edge', [['nginx', 'nginx'], ['cloudflare', 'Cloudflare'], ['tailscale', 'Tailscale']]) }],
       },
       {
-        id: 'dev-remote', name: 'Remote', role: 'Friend-owned node', icon: 'tailscale', accent: '#f0a36a', network: '50 Guest',
+        id: 'dev-remote', name: 'Remote', role: 'Friend-owned node', icon: 'tailscale', accent: '#f0a36a', network: '50 Guest', iconSize: 42,
         hardware: ['K3s · remote tunnel'],
-        groups: [{ id: 'grp-remote', name: 'Remote stack', logo: '', sideBySide: false, services: services('remote', [['docmost', 'Docmost'], ['nextcloud', 'Files'], ['postgresql', 'Postgres'], ['redis', 'Redis']]) }],
+        groups: [{ id: 'grp-remote', name: 'Remote stack', logo: '', sideBySide: false, iconSize: 28, services: services('remote', [['docmost', 'Docmost'], ['nextcloud', 'Files'], ['postgresql', 'Postgres'], ['redis', 'Redis']]) }],
       },
     ],
     connections: [
@@ -203,9 +203,11 @@ export function parseProject(text) {
       const deviceSideBySide = device.groupLayout === 'sideBySide';
       if (version < 9) device.groupLayout = 'stacked';
       if (version < 10) delete device.groupLayout;
+      if (version < 13) device.iconSize = 42;
       for (const group of device.groups) {
         if (version < 9) group.logo = '';
         if (version < 10) group.sideBySide = version >= 9 && deviceSideBySide;
+        if (version < 13) group.iconSize = 28;
         for (const service of group.services) {
           if (version < 12) {
             service.iconSize = 28;
@@ -231,11 +233,13 @@ function repairCurrentProject(data) {
   const clone = structuredClone(data);
   if (Array.isArray(clone?.devices)) {
     for (const device of clone.devices) {
+      if (!Object.prototype.hasOwnProperty.call(device, 'iconSize')) device.iconSize = 42;
       if (!Array.isArray(device?.groups)) continue;
       for (const group of device.groups) {
         if (!group || typeof group !== 'object' || Array.isArray(group)) continue;
         if (!Object.prototype.hasOwnProperty.call(group, 'logo')) group.logo = '';
         if (!Object.prototype.hasOwnProperty.call(group, 'sideBySide')) group.sideBySide = false;
+        if (!Object.prototype.hasOwnProperty.call(group, 'iconSize')) group.iconSize = 28;
       }
     }
   }
@@ -326,16 +330,18 @@ function validateProjectVersion(project, version) {
     if (!COLOR_RE.test(vlan.color)) fail('Invalid VLAN color.');
   }
   for (const device of project.devices) {
-    exact(device, ['id', 'name', 'role', 'icon', 'accent', 'network', 'hardware', 'groups'], 'Device');
+    exact(device, ['id', 'name', 'role', 'icon', 'accent', 'network', 'hardware', 'groups', ...(version >= 13 ? ['iconSize'] : [])], 'Device');
     addId(device.id, 'Device'); string(device.name); string(device.role); string(device.network);
+    if (version >= 13 && (!Number.isInteger(device.iconSize) || device.iconSize < LIMITS.iconSizeMin || device.iconSize > LIMITS.iconSizeMax)) fail(`Device icon size must be ${LIMITS.iconSizeMin}–${LIMITS.iconSizeMax}.`);
     if (!validLogo(device.icon)) fail(`Unknown logo: ${device.icon}.`);
     if (!COLOR_RE.test(device.accent)) fail('Invalid device color.');
     if (!Array.isArray(device.hardware) || device.hardware.length > LIMITS.hardware) fail('Invalid hardware facts.');
     device.hardware.forEach(fact => string(fact, 'Hardware fact'));
     if (!Array.isArray(device.groups) || device.groups.length > LIMITS.groups) fail('Invalid service groups.');
     for (const group of device.groups) {
-      exact(group, ['id', 'name', ...(version >= 9 ? ['logo'] : []), ...(version >= 10 ? ['sideBySide'] : []), 'services'], 'Group');
+      exact(group, ['id', 'name', ...(version >= 9 ? ['logo'] : []), ...(version >= 10 ? ['sideBySide'] : []), ...(version >= 13 ? ['iconSize'] : []), 'services'], 'Group');
       addId(group.id, 'Group'); string(group.name); groupCount += 1;
+      if (version >= 13 && (!Number.isInteger(group.iconSize) || group.iconSize < LIMITS.iconSizeMin || group.iconSize > LIMITS.iconSizeMax)) fail(`Group icon size must be ${LIMITS.iconSizeMin}–${LIMITS.iconSizeMax}.`);
       if (version >= 9 && !isImageReference(group.logo, LIMITS.imageReference)) fail('Group logo must be empty or a valid image upload reference.');
       if (version >= 10 && typeof group.sideBySide !== 'boolean') fail('Group side-by-side flag must be a boolean.');
       if (!Array.isArray(group.services)) fail('Invalid services.');
@@ -448,8 +454,8 @@ export function wrapText(value, maxChars, maxLines = 2) {
   return lines;
 }
 
-function nameGeometry(device, width, secondary) {
-  const available = width - 118;
+function nameGeometry(device, width, secondary, iconSize = 42) {
+  const available = width - 76 - iconSize;
   const maxSize = secondary ? 28 : width < 380 ? 30 : 44;
   const size = Math.max(22, Math.min(maxSize, available / Math.max(1, device.name.length * .55)));
   const maxChars = Math.max(8, Math.floor(available / (size * .55)));
@@ -481,7 +487,7 @@ function hardwareGeometry(device, fact, index, width, compact) {
 function groupGeometry(group, width, compact, secondary, index, { inset = index > 0 } = {}) {
   const padding = inset ? 10 : 0;
   const contentWidth = width - padding * 2;
-  const logoSize = group.logo ? 28 : 0;
+  const logoSize = group.logo ? (group.iconSize || 28) : 0;
   const logoGap = logoSize ? 6 : 0;
   const nameChars = Math.max(8, Math.floor((contentWidth - logoSize - logoGap) / 7));
   const nameLines = wrapText(group.name.toUpperCase(), nameChars, 2);
@@ -503,7 +509,7 @@ function groupGeometry(group, width, compact, secondary, index, { inset = index 
 }
 
 function cardMetrics(device, width, compact, secondary, groupColumns = 1) {
-  const name = nameGeometry(device, width, secondary);
+  const name = nameGeometry(device, width, secondary, device.iconSize || 42);
   const headerHeight = (secondary ? (compact ? 85 : 89) : (compact ? 104 : 116)) + (name.lines - 1) * name.lineHeight;
   const hardwareFacts = device.hardware.map((fact, index) => hardwareGeometry(device, fact, index, width - 40, compact));
   const hardwareHeight = hardwareFacts.reduce((sum, fact) => sum + fact.height, 0) + (hardwareFacts.length > 1 ? 14 : hardwareFacts.length ? 6 : 0);
@@ -791,13 +797,14 @@ function renderServiceRow(service, x, y, width, height, theme, themeName, compac
 function renderCard(device, box, theme, themeName, customLogos, interactive) {
   const innerX = box.x + 20;
   const innerWidth = box.w - 40;
+  const iconSize = device.iconSize || 42;
   const plate = logoPlate(device.icon, themeName, customLogos);
-  const iconPlate = plate ? `<rect x="${box.x + box.w - 72}" y="${box.y + 22}" width="52" height="52" rx="7" fill="${plate}"/>` : '';
+  const iconPlate = plate ? `<rect x="${box.x + box.w - 30 - iconSize}" y="${box.y + 43 - iconSize / 2}" width="${iconSize + 10}" height="${iconSize + 10}" rx="7" fill="${plate}"/>` : '';
   const roleY = box.y + (box.secondary ? 24 : 29);
   const nameY = box.y + (box.secondary ? 53 : 74);
   const nameExtra = (box.name.lines - 1) * box.name.lineHeight;
   const headingX = innerX + 14;
-  const role = textElement(device.role.toUpperCase(), headingX, roleY, { fill: device.accent, size: box.secondary ? 10 : 11, weight: 600, maxChars: Math.max(8, Math.floor((box.w - 112) / 7)) });
+  const role = textElement(device.role.toUpperCase(), headingX, roleY, { fill: device.accent, size: box.secondary ? 10 : 11, weight: 600, maxChars: Math.max(8, Math.floor((box.w - 70 - iconSize) / 7)) });
   const name = textElement(device.name, headingX, nameY, { fill: theme.text, size: box.name.size, weight: 700, maxChars: box.name.maxChars, maxLines: 2, lineHeight: box.name.lineHeight });
   const network = textElement(device.network, headingX, box.y + (box.secondary ? 75 : 101) + nameExtra, { fill: theme.muted, size: box.secondary ? 11 : 12, weight: 400, maxChars: Math.max(8, Math.floor((innerWidth - 14) / 7)) });
   let y = box.y + box.headerHeight;
@@ -851,7 +858,7 @@ function renderCard(device, box, theme, themeName, customLogos, interactive) {
     return `<g>${inset}${logo}${groupName}${services}</g>`;
   }).join('');
   const editor = interactive ? ` data-device="${device.id}" role="button" tabindex="0" aria-label="Edit ${escapeXml(device.name)}"` : '';
-  return `<g${editor}><title>${escapeXml(device.name)}</title><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="12" fill="${theme.card}" stroke="${theme.line}"/><rect x="${innerX}" y="${box.y + 22}" width="3" height="58" rx="1.5" fill="${device.accent}"/>${iconPlate}<image href="${logoDataUri(device.icon, customLogos)}" x="${box.x + box.w - 67}" y="${box.y + 27}" width="42" height="42" preserveAspectRatio="xMidYMid meet"/>${role}${name}${network}${hardware}${groups}</g>`;
+  return `<g${editor}><title>${escapeXml(device.name)}</title><rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="12" fill="${theme.card}" stroke="${theme.line}"/><rect x="${innerX}" y="${box.y + 22}" width="3" height="58" rx="1.5" fill="${device.accent}"/>${iconPlate}<image href="${logoDataUri(device.icon, customLogos)}" x="${box.x + box.w - 25 - iconSize}" y="${box.y + 48 - iconSize / 2}" width="${iconSize}" height="${iconSize}" preserveAspectRatio="xMidYMid meet"/>${role}${name}${network}${hardware}${groups}</g>`;
 }
 
 function connectionLines(project, layout, theme) {

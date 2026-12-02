@@ -16,7 +16,7 @@ Manual diagrams need only Atlas and a browser. There is no scanner, collector, o
 Download the release Compose file, then start the container:
 
 ```sh
-curl -fsSLO https://github.com/AuthorShin/homelab-atlas/releases/download/v0.21.4/compose.release.yaml
+curl -fsSLO https://github.com/AuthorShin/homelab-atlas/releases/download/v0.22.0/compose.release.yaml
 docker compose -f compose.release.yaml up -d
 ```
 
@@ -28,14 +28,14 @@ curl http://localhost:8080/healthz
 
 If you access Atlas through Nginx Proxy Manager, set `client_max_body_size 12m` in the proxy host's **Advanced** tab so background images up to 10 MB can be uploaded.
 
-A healthy response is `ok`. By default, the Compose file pulls `ghcr.io/authorshin/homelab-atlas:0.21.4`. It only listens on the machine running Docker, is read-only, and drops its capabilities. The autosaved default project and uploaded images are kept in the `atlas-data` volume.
+A healthy response is `ok`. By default, the Compose file pulls `ghcr.io/authorshin/homelab-atlas:0.22.0`. It only listens on the machine running Docker, is read-only, and drops its capabilities. The autosaved default project and uploaded images are kept in the `atlas-data` volume.
 
 ## Pin and update versions
 
 To pin a version, create `.env` next to `compose.release.yaml`:
 
 ```dotenv
-ATLAS_VERSION=0.21.4
+ATLAS_VERSION=0.22.0
 ```
 
 When you want to update, change `ATLAS_VERSION` in `.env` to a version that has been published. Then pull it and recreate the container without changing the hostname or port:
@@ -45,12 +45,12 @@ docker compose -f compose.release.yaml pull
 docker compose -f compose.release.yaml up -d
 ```
 
-Save an editable project ZIP before you update or downgrade. Your working project is stored by the browser. The autosaved default project and uploaded images are stored in the `atlas-data` volume, which Compose keeps across normal updates. Atlas 0.21.4 uses schema version 12 and imports schema versions 1 through 11. Existing inventory, uploaded logos, connections, layouts, service links, and per-group layout are preserved. Discovery data from older projects is discarded, and older service-link fields are kept or filled with an empty link. The old project CSS and background become a starting theme, and older projects gain per-service icon size and name visibility fields. Atlas does not migrate projects backward; older releases cannot open schema-12 projects.
+Save an editable project ZIP before you update or downgrade. Your working project is stored by the browser. The autosaved default project and uploaded images are stored in the `atlas-data` volume, which Compose keeps across normal updates. Atlas 0.22.0 uses schema version 13 and imports schema versions 1 through 12. Existing inventory, uploaded logos, connections, layouts, service links, and per-group layout are preserved. Discovery data from older projects is discarded, and older service-link fields are kept or filled with an empty link. The old project CSS and background become a starting theme, and older projects gain per-service icon size and name visibility fields, plus per-device and per-group icon sizes. Atlas does not migrate projects backward; older releases cannot open schema-13 projects.
 
 The image tags work like this:
 
-- `0.21.4` and `v0.21.4` identify this release.
-- `0.21` moves to the newest compatible 0.21 patch.
+- `0.22.0` and `v0.22.0` identify this release.
+- `0.22` moves to the newest compatible 0.22 patch.
 - `latest` moves to the newest stable release.
 - A published image digest never changes; the [release guide](/releases/) explains how to pin one.
 
@@ -94,8 +94,8 @@ go run ./app
 For the portable release, extract the ZIP and move into its top-level directory first:
 
 ```sh
-unzip homelab-atlas-0.21.4.zip
-cd homelab-atlas-0.21.4
+unzip homelab-atlas-0.22.0.zip
+cd homelab-atlas-0.22.0
 go run ./app
 ```
 

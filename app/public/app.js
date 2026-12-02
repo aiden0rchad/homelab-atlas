@@ -583,8 +583,9 @@ function renderInspector() {
     ['apps', `Apps (${serviceCount})`],
     ['layout', 'Layout'],
   ];
-  root.innerHTML = `<div class="inspector-head"><div class="inspector-identity"><img class="inspector-logo ${logoPlateClass(device.icon)}" alt="" src="${logoSource(device.icon)}"><div><span class="eyebrow">Device</span><h2>${escapeHtml(device.name)}</h2></div></div></div><div class="inspector-actions"><button data-duplicate title="Duplicate" aria-label="Duplicate device">Copy</button><button data-delete class="danger">Delete</button></div><div class="inspector-tabs" role="tablist" aria-label="Device inspector">${tabs.map(([id, label]) => `<button id="inspector-tab-${id}" role="tab" aria-selected="${inspectorTab === id}" aria-controls="inspector-panel-${id}" tabindex="${inspectorTab === id ? 0 : -1}" data-inspector-tab="${id}">${label}</button>`).join('')}</div><div id="inspector-panel-details" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-details" ${inspectorTab === 'details' ? '' : 'hidden'}><section class="inspector-section"><h3>Identity</h3><label>Name<input data-device="name" maxlength="120"></label><label>Role<input data-device="role" maxlength="120"></label><div class="form-grid"><label>Network / VLAN<input data-device="network" maxlength="120"></label><label>Accent<input data-device="accent" type="color"></label></div><div class="network-logo-field"><span>Device icon</span><button type="button" data-device-logo aria-haspopup="dialog" aria-label="Choose device icon: ${escapeHtml(deviceLogo.label)}"><img class="${logoPlateClass(device.icon)}" alt="" src="${logoSource(device.icon)}"><span>${escapeHtml(deviceLogo.label)}</span></button></div></section><section class="inspector-section"><h3>Hardware</h3><label>Facts <span class="muted">One per line. Optional Label: value.</span><textarea data-hardware maxlength="1451"></textarea></label></section></div><div id="inspector-panel-apps" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-apps" ${inspectorTab === 'apps' ? '' : 'hidden'}><section class="inspector-section"><div class="section-head"><h3>Service groups</h3><button data-add-group>${icon('add')}Group</button></div><p class="help">Tick any groups you want to place side by side. They use the ${project.columns} column${project.columns === 1 ? '' : 's'} from Diagram appearance.</p><div id="groups"></div></section></div><div id="inspector-panel-layout" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-layout" ${inspectorTab === 'layout' ? '' : 'hidden'}><section class="inspector-section"><h3>Position</h3><div class="position-grid"><label>X<input data-position="x" type="number" min="0" max="100000" step="1" value="${position.x}"></label><label>Y<input data-position="y" type="number" min="0" max="100000" step="1" value="${position.y}"></label><label>Width<input data-position="w" type="number" min="240" max="100000" step="1" value="${position.w}"></label><label>Height<input data-position="h" type="number" min="100" max="100000" step="1" value="${position.h}"></label></div><p class="help">Positions use diagram units. Content sets the minimum height.</p></section></div>`;
+  root.innerHTML = `<div class="inspector-head"><div class="inspector-identity"><img class="inspector-logo ${logoPlateClass(device.icon)}" alt="" src="${logoSource(device.icon)}"><div><span class="eyebrow">Device</span><h2>${escapeHtml(device.name)}</h2></div></div></div><div class="inspector-actions"><button data-duplicate title="Duplicate" aria-label="Duplicate device">Copy</button><button data-delete class="danger">Delete</button></div><div class="inspector-tabs" role="tablist" aria-label="Device inspector">${tabs.map(([id, label]) => `<button id="inspector-tab-${id}" role="tab" aria-selected="${inspectorTab === id}" aria-controls="inspector-panel-${id}" tabindex="${inspectorTab === id ? 0 : -1}" data-inspector-tab="${id}">${label}</button>`).join('')}</div><div id="inspector-panel-details" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-details" ${inspectorTab === 'details' ? '' : 'hidden'}><section class="inspector-section"><h3>Identity</h3><label>Name<input data-device="name" maxlength="120"></label><label>Role<input data-device="role" maxlength="120"></label><div class="form-grid"><label>Network / VLAN<input data-device="network" maxlength="120"></label><label>Accent<input data-device="accent" type="color"></label></div><label>Icon size<input data-device-icon-size type="number" min="16" max="64" step="1" aria-label="Device icon size"></label><div class="network-logo-field"><span>Device icon</span><button type="button" data-device-logo aria-haspopup="dialog" aria-label="Choose device icon: ${escapeHtml(deviceLogo.label)}"><img class="${logoPlateClass(device.icon)}" alt="" src="${logoSource(device.icon)}"><span>${escapeHtml(deviceLogo.label)}</span></button></div></section><section class="inspector-section"><h3>Hardware</h3><label>Facts <span class="muted">One per line. Optional Label: value.</span><textarea data-hardware maxlength="1451"></textarea></label></section></div><div id="inspector-panel-apps" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-apps" ${inspectorTab === 'apps' ? '' : 'hidden'}><section class="inspector-section"><div class="section-head"><h3>Service groups</h3><button data-add-group>${icon('add')}Group</button></div><p class="help">Tick any groups you want to place side by side. They use the ${project.columns} column${project.columns === 1 ? '' : 's'} from Diagram appearance.</p><div id="groups"></div></section></div><div id="inspector-panel-layout" class="tab-panel" role="tabpanel" aria-labelledby="inspector-tab-layout" ${inspectorTab === 'layout' ? '' : 'hidden'}><section class="inspector-section"><h3>Position</h3><div class="position-grid"><label>X<input data-position="x" type="number" min="0" max="100000" step="1" value="${position.x}"></label><label>Y<input data-position="y" type="number" min="0" max="100000" step="1" value="${position.y}"></label><label>Width<input data-position="w" type="number" min="240" max="100000" step="1" value="${position.w}"></label><label>Height<input data-position="h" type="number" min="100" max="100000" step="1" value="${position.h}"></label></div><p class="help">Positions use diagram units. Content sets the minimum height.</p></section></div>`;
   for (const key of ['name', 'role', 'network', 'accent']) root.querySelector(`[data-device=${key}]`).value = device[key];
+  root.querySelector('[data-device-icon-size]').value = device.iconSize;
   root.querySelector('[data-hardware]').value = device.hardware.join('\n');
   root.querySelector('#groups').replaceChildren(...device.groups.map((group, index) => groupElement(group, index, device.groups.length)));
 }
@@ -596,8 +597,9 @@ function groupElement(group, index, count) {
   const logo = group.logo
     ? `<button type="button" class="group-logo-button" data-group-logo aria-label="Replace group logo"><img src="${escapeHtml(group.logo)}" alt=""></button><button type="button" class="group-logo-clear danger" data-group-logo-clear title="Remove group logo" aria-label="Remove group logo">${icon('close')}</button>`
     : `<button type="button" class="group-logo-button empty" data-group-logo aria-label="Choose group logo">${icon('add')}</button>`;
-  element.innerHTML = `<div class="group-head"><span class="group-logo-wrap">${logo}</span><input data-group-name maxlength="120" aria-label="Group name"><label class="group-side-toggle" title="Put this group in the same row as other groups marked side by side"><input type="checkbox" data-group-side-by-side ${group.sideBySide ? 'checked' : ''} aria-label="Put this group side by side with other marked groups"><span>Side by side with other marked groups</span></label><span class="group-actions"><button type="button" data-group-up class="mini" aria-label="Move group up" ${index === 0 ? 'disabled' : ''}>${icon('up')}</button><button type="button" data-group-down class="mini" aria-label="Move group down" ${index === count - 1 ? 'disabled' : ''}>${icon('down')}</button><button type="button" data-add-services>${icon('add')}Apps</button><button type="button" data-remove-group class="danger" aria-label="Remove group">${icon('close')}</button></span></div><div class="service-list"></div>`;
+  element.innerHTML = `<div class="group-head"><span class="group-logo-wrap">${logo}</span><input data-group-name maxlength="120" aria-label="Group name"><label class="group-icon-size"><span>Icon size</span><input data-group-icon-size type="number" min="16" max="64" step="1" aria-label="Group icon size"></label><label class="group-side-toggle" title="Put this group in the same row as other groups marked side by side"><input type="checkbox" data-group-side-by-side ${group.sideBySide ? 'checked' : ''} aria-label="Put this group side by side with other marked groups"><span>Side by side with other marked groups</span></label><span class="group-actions"><button type="button" data-group-up class="mini" aria-label="Move group up" ${index === 0 ? 'disabled' : ''}>${icon('up')}</button><button type="button" data-group-down class="mini" aria-label="Move group down" ${index === count - 1 ? 'disabled' : ''}>${icon('down')}</button><button type="button" data-add-services>${icon('add')}Apps</button><button type="button" data-remove-group class="danger" aria-label="Remove group">${icon('close')}</button></span></div><div class="service-list"></div>`;
   element.querySelector('[data-group-name]').value = group.name;
+  element.querySelector('[data-group-icon-size]').value = group.iconSize;
   element.querySelector('.service-list').replaceChildren(...group.services.map(service => {
     const row = document.createElement('div');
     row.className = 'service-row';
@@ -658,6 +660,13 @@ $('#inspector-content').addEventListener('change', event => {
   } else if (event.target.dataset.device && deviceId) {
     const key = event.target.dataset.device;
     change(candidate => { candidate.devices.find(item => item.id === deviceId)[key] = event.target.value; });
+  } else if (event.target.matches('[data-device-icon-size]') && deviceId) {
+    const iconSize = Number(event.target.value);
+    if (!Number.isInteger(iconSize) || iconSize < LIMITS.iconSizeMin || iconSize > LIMITS.iconSizeMax) {
+      render();
+      return toast(`Icon size must be a whole number from ${LIMITS.iconSizeMin} to ${LIMITS.iconSizeMax}.`);
+    }
+    change(candidate => { candidate.devices.find(item => item.id === deviceId).iconSize = iconSize; });
   } else if (event.target.matches('[data-group-side-by-side]') && deviceId) {
     const groupId = event.target.closest('[data-group]').dataset.group;
     const sideBySide = event.target.checked;
@@ -679,6 +688,14 @@ $('#inspector-content').addEventListener('change', event => {
   } else if (event.target.matches('[data-group-name]') && deviceId) {
     const groupId = event.target.closest('[data-group]').dataset.group;
     change(candidate => { candidate.devices.find(item => item.id === deviceId).groups.find(group => group.id === groupId).name = event.target.value; });
+  } else if (event.target.matches('[data-group-icon-size]') && deviceId) {
+    const groupId = event.target.closest('[data-group]').dataset.group;
+    const iconSize = Number(event.target.value);
+    if (!Number.isInteger(iconSize) || iconSize < LIMITS.iconSizeMin || iconSize > LIMITS.iconSizeMax) {
+      render();
+      return toast(`Icon size must be a whole number from ${LIMITS.iconSizeMin} to ${LIMITS.iconSizeMax}.`);
+    }
+    change(candidate => { candidate.devices.find(item => item.id === deviceId).groups.find(group => group.id === groupId).iconSize = iconSize; });
   } else if (event.target.matches('[data-service-name], [data-service-count], [data-service-link], [data-service-icon-size], [data-service-show-name]') && deviceId) {
     const groupId = event.target.closest('[data-group]').dataset.group;
     const serviceId = event.target.closest('[data-service]').dataset.service;
@@ -756,7 +773,7 @@ $('#inspector-content').addEventListener('click', event => {
     });
   } else if (button.matches('[data-add-group]') && deviceId) {
     if (countGroups() >= LIMITS.groups) return toast('Group limit reached.');
-    change(candidate => { candidate.devices.find(device => device.id === deviceId).groups.push({ id: uid('grp'), name: 'Services', logo: '', sideBySide: false, services: [] }); });
+    change(candidate => { candidate.devices.find(device => device.id === deviceId).groups.push({ id: uid('grp'), name: 'Services', logo: '', sideBySide: false, iconSize: 28, services: [] }); });
   } else if (button.matches('[data-add-vlan]')) {
     if (project.vlans.length >= LIMITS.networks) return toast('VLAN limit reached.');
     change(candidate => { candidate.vlans.push({ id: uid('vlan'), name: 'New VLAN', color: '#34d399' }); });
@@ -850,7 +867,7 @@ $('#template-grid').addEventListener('click', event => {
     change(candidate => {
       candidate.devices.push({
         id, name: template.name, role: template.name, icon: template.icon, accent: template.accent, network: 'Main', hardware: [],
-        groups: [{ id: uid('grp'), name: 'Services', logo: '', sideBySide: false, services: template.services.map(([logo, name]) => ({ id: uid('svc'), logo, name, count: 1, link: '', iconSize: 28, showName: true })) }],
+        groups: [{ id: uid('grp'), name: 'Services', logo: '', sideBySide: false, iconSize: 28, services: template.services.map(([logo, name]) => ({ id: uid('svc'), logo, name, count: 1, link: '', iconSize: 28, showName: true })) }],
       });
     }, { select: id });
     inspectorOpen = true;
