@@ -28,7 +28,7 @@ The duplicate button copies a device and gives the copy new internal IDs. Use th
 
 Open the device inspector's **Apps** tab and add a service group. The group-level **Apps** button opens the Add services flow, where you can search the logo catalog and select more than one service. Selections stay checked across searches. Click the logo beside an existing service to replace it without changing its name, count, ID, or position.
 
-Each group can have an optional logo and a name. Click the group logo to open the same Logo catalog used for apps; you can pick an existing mark or upload a new image there. **Icon size** (16–64 diagram units) sets the logo size; the default is 28. In the diagram the group name appears to the right of the logo, vertically centered. Groups marked **Side by side** share a row up to the **Columns** setting in **Diagram appearance** and hide the app labels inside their tiles, showing only logos; hover a tile to see its app name.
+Each group can have an optional logo and a name. Click the group logo to open the same Logo catalog used for apps; you can pick an existing mark or upload a new image there. **Icon size** (16–64 diagram units) sets the logo size; the default is 28. The control appears only while a logo is set and shares a row with the **Side by side** toggle, which is shortened to keep both visible. In the diagram the group name appears to the right of the logo, vertically centered. Groups marked **Side by side** share a row up to the **Columns** setting in **Diagram appearance** and hide the app labels inside their tiles, showing only logos; hover a tile to see its app name.
 
 <GuideFigure name="service-logos" />
 

@@ -2,6 +2,12 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.22.1] - 2026-12-02
+
+### Changed
+
+- The group **Icon size** control now appears only while the group has a logo. When it appears it shares a row with the **Side by side** toggle; the toggle label is shortened to keep both visible.
+
 ## [0.22.0] - 2026-12-02
 
 ### Added
@@ -350,3 +356,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.21.3]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.3
 [0.21.4]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.21.4
 [0.22.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.0
+[0.22.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.1
