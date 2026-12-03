@@ -680,6 +680,41 @@ test('two-service groups use side-by-side tiles in a wide card', () => {
   assert.equal(svg.match(new RegExp(`data-service="${device.groups[0].services[0].id}"`, 'gu')).length, 1);
 });
 
+test('side-by-side groups with two apps show them as side-by-side tiles', () => {
+  const project = sampleProject();
+  project.columns = 4;
+  const device = project.devices[0];
+  const source = device.groups[0].services;
+  device.groups = [
+    { id: 'grp-side-a', name: 'First', logo: '', sideBySide: true, iconSize: 28, services: [source[0]] },
+    { id: 'grp-side-b', name: 'Two apps', logo: '', sideBySide: true, iconSize: 28, services: [source[1], source[2]] },
+    { id: 'grp-side-c', name: 'Third', logo: '', sideBySide: true, iconSize: 28, services: [source[3]] },
+  ];
+  const groups = layoutProject(project).cards[0].groups;
+  assert.equal(groups.length, 3);
+  assert.ok(groups.every(group => group.w < 190));
+  assert.equal(groups[1].mode, 'grid');
+  assert.equal(groups[1].columns, 2);
+  assert.equal(groups[1].rows, 1);
+});
+
+test('long group names render one ellipsized line with a full-name tooltip', () => {
+  const project = sampleProject();
+  project.columns = 4;
+  const device = project.devices[0];
+  const source = device.groups[0].services;
+  device.groups = [
+    { id: 'grp-name-a', name: 'First', logo: '', sideBySide: true, iconSize: 28, services: [source[0]] },
+    { id: 'grp-name-b', name: 'Stan Lee Mirror', logo: '', sideBySide: true, iconSize: 28, services: [source[1]] },
+    { id: 'grp-name-c', name: 'Third', logo: '', sideBySide: true, iconSize: 28, services: [source[2]] },
+  ];
+  const group = layoutProject(project).cards[0].groups[1];
+  assert.equal(group.nameLines.length, 1);
+  const svg = renderProject(project);
+  assert.match(svg, /<tspan[^>]*>STAN LEE MIRR…<\/tspan>/u);
+  assert.match(svg, /<title>STAN LEE MIRROR<\/title>/u);
+});
+
 test('long device names stay on one line', () => {
   const project = sampleProject();
   project.columns = 3;

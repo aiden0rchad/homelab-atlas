@@ -490,17 +490,19 @@ function groupGeometry(group, width, compact, secondary, index, { inset = index 
   const logoSize = group.logo ? (group.iconSize || 28) : 0;
   const logoGap = logoSize ? 6 : 0;
   const nameChars = Math.max(8, Math.floor((contentWidth - logoSize - logoGap) / 7));
-  const nameLines = wrapText(group.name.toUpperCase(), nameChars, 2);
+  const nameLines = [ellipsize(group.name.toUpperCase(), nameChars)];
   const lineHeight = compact ? 15 : 17;
   const nameHeight = nameLines.length * lineHeight;
   const headerHeight = logoSize ? Math.max(logoSize, nameHeight) : nameHeight + (compact ? 9 : 11);
   let mode = 'grid';
   let columns = width < 380 ? 3 : 4;
   let itemHeight = compact ? 72 : 78;
-  if (width < 190 || group.services.length <= 1) {
+  if (group.services.length <= 1) {
     mode = 'rows'; columns = 1; itemHeight = compact ? 52 : 58;
   } else if (group.services.length === 2) {
     columns = 2; itemHeight = compact ? 72 : 78;
+  } else if (width < 190) {
+    mode = 'rows'; columns = 1; itemHeight = compact ? 52 : 58;
   } else if (group.services.length <= 4) {
     columns = width < 380 ? group.services.length : 4;
     itemHeight = compact ? 72 : 78;
@@ -845,7 +847,7 @@ function renderCard(device, box, theme, themeName, customLogos, interactive) {
     const nameX = groupX + geometry.logoSize + geometry.logoGap;
     const nameTop = groupTop + geometry.padding + (geometry.headerHeight - geometry.nameLines.length * nameLineHeight) / 2 - 3;
     const nameY = nameTop + nameLineHeight * 0.8;
-    const groupName = textElement(group.name.toUpperCase(), nameX, nameY, { fill: device.accent, size: box.compact ? 10 : 11, weight: 600, maxChars: geometry.nameChars, maxLines: 2, lineHeight: nameLineHeight });
+    const groupName = textElement(group.name.toUpperCase(), nameX, nameY, { fill: device.accent, size: box.compact ? 10 : 11, weight: 600, maxChars: geometry.nameChars, maxLines: 1, lineHeight: nameLineHeight, displayText: ellipsize(group.name.toUpperCase(), geometry.nameChars) });
     const servicesTop = groupTop + geometry.padding + geometry.headerHeight;
     const tileGap = geometry.gap;
     const tileWidth = (groupWidth - tileGap * (geometry.columns - 1)) / geometry.columns;

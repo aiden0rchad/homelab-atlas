@@ -2,6 +2,14 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.23.1] - 2026-12-03
+
+### Fixed
+
+- Groups marked **Side by side** that contain two apps now show those apps as side-by-side tiles even when multiple groups share a narrow row; previously they stacked vertically.
+- Group names stay on one line with an ellipsis instead of wrapping to two lines, while the full name remains in the tooltip.
+- Saving or duplicating a theme now sets it as the active/fallback theme, and the theme gallery explains that daily rotation still decides what is displayed.
+
 ## [0.23.0] - 2026-12-03
 
 ### Added
@@ -384,3 +392,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.22.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.1
 [0.22.2]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.2
 [0.23.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.23.0
+[0.23.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.23.1
