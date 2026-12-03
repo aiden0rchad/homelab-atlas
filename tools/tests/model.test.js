@@ -25,6 +25,7 @@ function stripModernFields(project) {
   delete project.themes;
   delete project.activeTheme;
   delete project.dailyBackground;
+  delete project.dailyTheme;
   delete project.networkRow;
   delete project.vlanRow;
   delete project.branding;
@@ -83,6 +84,7 @@ test('theme background placement controls the diagram image and defaults to both
   delete migrated.themes;
   delete migrated.activeTheme;
   delete migrated.dailyBackground;
+  delete migrated.dailyTheme;
   for (const device of migrated.devices) {
     delete device.iconSize;
     for (const group of device.groups) {
@@ -121,6 +123,22 @@ test('daily theme rotates the whole theme deterministically by date', () => {
   assert.ok(new Set(dates.map(day => effectiveTheme(project, new Date(`${day}T12:00:00Z`)).id)).size > 1);
 });
 
+test('turning daily rotation off applies the active theme', () => {
+  const project = sampleProject();
+  project.themes = [
+    { id: 'theme-a', label: 'A', css: '.a {}', background: 'data:image/png;base64,AAAA', backgroundScope: 'both' },
+    { id: 'theme-b', label: 'B', css: '.b {}', background: 'data:image/png;base64,BBBB', backgroundScope: 'diagram' },
+  ];
+  project.activeTheme = 'theme-b';
+  project.dailyTheme = false;
+  const date = new Date('2026-11-27T12:00:00Z');
+  assert.equal(effectiveTheme(project, date).id, 'theme-b');
+  const appearance = effectiveAppearance(project, date);
+  assert.equal(appearance.css, '.b {}');
+  assert.equal(appearance.background, 'data:image/png;base64,BBBB');
+  assert.equal(appearance.scope, 'diagram');
+});
+
 test('a single theme ignores daily rotation', () => {
   const project = sampleProject();
   project.activeTheme = 'theme-default';
@@ -139,14 +157,26 @@ test('schema 13 imports drop the removed daily background flag', () => {
   const project = sampleProject();
   project.schemaVersion = 13;
   project.dailyBackground = true;
+  delete project.dailyTheme;
   const migrated = parseProject(JSON.stringify(project));
   assert.equal(migrated.schemaVersion, SCHEMA_VERSION);
   assert.equal('dailyBackground' in migrated, false);
   assert.equal(migrated.themes.length, 1);
   assert.equal(migrated.activeTheme, 'theme-default');
+  assert.equal(migrated.dailyTheme, true);
 });
 
-test('schema 14 rejects the removed daily background flag', () => {
+test('schema 14 imports set daily theme rotation on', () => {
+  const project = sampleProject();
+  project.schemaVersion = 14;
+  delete project.dailyTheme;
+  const migrated = parseProject(JSON.stringify(project));
+  assert.equal(migrated.schemaVersion, SCHEMA_VERSION);
+  assert.equal('dailyBackground' in migrated, false);
+  assert.equal(migrated.dailyTheme, true);
+});
+
+test('schema 15 rejects the removed daily background flag', () => {
   const project = sampleProject();
   project.dailyBackground = true;
   assert.throws(() => validateProject(project), /structure/);
@@ -202,6 +232,7 @@ test('schema 12 imports backfill device and group icon sizes and keep service li
   const project = sampleProject();
   project.schemaVersion = 12;
   project.dailyBackground = false;
+  delete project.dailyTheme;
   project.devices[0].groups[0].services[0].link = 'https://atlas.example.test/';
   for (const device of project.devices) {
     delete device.iconSize;
@@ -224,6 +255,7 @@ test('schema 10 and 11 imports keep service links', () => {
     delete project.themes;
     delete project.activeTheme;
     delete project.dailyBackground;
+    delete project.dailyTheme;
     project.css = '';
     project.background = '';
     if (version === 11) project.backgroundScope = 'both';
@@ -696,6 +728,25 @@ test('side-by-side groups with two apps show them as side-by-side tiles', () => 
   assert.equal(groups[1].mode, 'grid');
   assert.equal(groups[1].columns, 2);
   assert.equal(groups[1].rows, 1);
+});
+
+test('side-by-side groups with two apps match the height of single-app groups', () => {
+  const project = sampleProject();
+  project.columns = 4;
+  const device = project.devices[0];
+  const source = device.groups[0].services;
+  device.groups = [
+    { id: 'grp-height-a', name: 'First', logo: '', sideBySide: true, iconSize: 28, services: [source[0]] },
+    { id: 'grp-height-b', name: 'Two apps', logo: '', sideBySide: true, iconSize: 28, services: [source[1], source[2]] },
+    { id: 'grp-height-c', name: 'Third', logo: '', sideBySide: true, iconSize: 28, services: [source[3]] },
+  ];
+  const groups = layoutProject(project).cards[0].groups;
+  assert.equal(groups.length, 3);
+  assert.equal(groups[1].mode, 'grid');
+  assert.equal(groups[1].columns, 2);
+  assert.equal(groups[1].itemHeight, groups[0].itemHeight);
+  assert.equal(groups[1].height, groups[0].height);
+  assert.equal(groups[1].height, groups[2].height);
 });
 
 test('long group names render one ellipsized line with a full-name tooltip', () => {

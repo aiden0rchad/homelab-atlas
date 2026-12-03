@@ -1122,10 +1122,10 @@ function showThemeGallery() {
   $('#theme-gallery').hidden = false;
   $('#theme-editor').hidden = true;
   $('#theme-add').hidden = false;
+  $('#daily-theme').checked = Boolean(project.dailyTheme);
   const today = effectiveTheme(project);
-  const active = project.themes.find(theme => theme.id === project.activeTheme);
-  const rotating = project.themes.length > 1;
-  $('#theme-gallery').innerHTML = `<p class="help">${rotating ? `Today's theme: ${escapeHtml(today.label)}. The gallery rotates daily; Use sets the fallback theme (currently ${escapeHtml(active?.label || today.label)}).` : `Active theme: ${escapeHtml(today.label)}.`}</p>${project.themes.map(theme => `<article class="theme-card${theme.id === today.id ? ' active' : ''}" data-theme="${theme.id}"><div class="theme-preview"${theme.background ? ` style="background-image:linear-gradient(#0d1119aa,#0d1119aa),url('${theme.background}')"` : ''}></div><strong>${escapeHtml(theme.label)}</strong><span class="muted">${theme.background ? 'Background set' : 'No background'}${theme.css ? ' · CSS' : ''}</span><div class="theme-card-actions"><button type="button" class="mini" data-theme-activate title="${theme.id === today.id ? (rotating ? "Today's theme" : 'Active theme') : (rotating ? 'Use as fallback theme' : 'Use theme')}" aria-label="${theme.id === today.id ? (rotating ? "Today's theme" : 'Active theme') : (rotating ? 'Use as fallback theme' : 'Use theme')}"${theme.id === today.id ? ' disabled' : ''}>${icon('check')}</button><button type="button" class="mini" data-theme-edit title="Edit theme" aria-label="Edit theme">${icon('edit')}</button><button type="button" class="mini" data-theme-duplicate title="Duplicate theme" aria-label="Duplicate theme">${icon('duplicate')}</button><button type="button" class="mini danger" data-theme-delete title="Delete theme" aria-label="Delete theme"${project.themes.length <= 1 ? ' disabled' : ''}>${icon('close')}</button></div></article>`).join('')}`;
+  const rotating = project.themes.length > 1 && project.dailyTheme !== false;
+  $('#theme-gallery').innerHTML = `<p class="help">${rotating ? `Today's theme: ${escapeHtml(today.label)}. Rotation changes the theme each day; Use applies a theme and turns rotation off.` : `Active theme: ${escapeHtml(today.label)}.`}</p>${project.themes.map(theme => `<article class="theme-card${theme.id === today.id ? ' active' : ''}" data-theme="${theme.id}"><div class="theme-preview"${theme.background ? ` style="background-image:linear-gradient(#0d1119aa,#0d1119aa),url('${theme.background}')"` : ''}></div><strong>${escapeHtml(theme.label)}</strong><span class="muted">${theme.background ? 'Background set' : 'No background'}${theme.css ? ' · CSS' : ''}</span><div class="theme-card-actions"><button type="button" class="mini" data-theme-activate title="${theme.id === today.id ? (rotating ? "Today's theme" : 'Active theme') : 'Use theme'}" aria-label="${theme.id === today.id ? (rotating ? "Today's theme" : 'Active theme') : 'Use theme'}"${theme.id === today.id ? ' disabled' : ''}>${icon('check')}</button><button type="button" class="mini" data-theme-edit title="Edit theme" aria-label="Edit theme">${icon('edit')}</button><button type="button" class="mini" data-theme-duplicate title="Duplicate theme" aria-label="Duplicate theme">${icon('duplicate')}</button><button type="button" class="mini danger" data-theme-delete title="Delete theme" aria-label="Delete theme"${project.themes.length <= 1 ? ' disabled' : ''}>${icon('close')}</button></div></article>`).join('')}`;
 }
 
 function openThemesDialog() {
@@ -1163,8 +1163,7 @@ $('#theme-gallery').addEventListener('click', event => {
   if (!card) return;
   const id = card.dataset.theme;
   if (event.target.closest('[data-theme-activate]')) {
-    const rotating = project.themes.length > 1;
-    if (change(candidate => { candidate.activeTheme = id; })) { showThemeGallery(); toast(rotating ? 'Fallback theme set.' : 'Theme activated.'); }
+    if (change(candidate => { candidate.activeTheme = id; candidate.dailyTheme = false; })) { showThemeGallery(); toast('Theme activated.'); }
   } else if (event.target.closest('[data-theme-edit]')) openThemeEditor(id);
   else if (event.target.closest('[data-theme-duplicate]')) {
     if (change(candidate => {
@@ -1172,6 +1171,7 @@ $('#theme-gallery').addEventListener('click', event => {
       const copyId = uid('theme');
       candidate.themes.splice(index + 1, 0, { ...candidate.themes[index], id: copyId, label: `${candidate.themes[index].label} copy` });
       candidate.activeTheme = copyId;
+      candidate.dailyTheme = false;
     })) { showThemeGallery(); toast('Theme duplicated.'); }
   } else if (event.target.closest('[data-theme-delete]')) {
     if (project.themes.length <= 1) return toast('Keep at least one theme.');
@@ -1183,6 +1183,12 @@ $('#theme-gallery').addEventListener('click', event => {
 });
 
 $('#theme-add').addEventListener('click', () => openThemeEditor(null));
+$('#daily-theme').addEventListener('change', event => {
+  if (change(candidate => { candidate.dailyTheme = event.target.checked; })) {
+    showThemeGallery();
+    toast(event.target.checked ? 'Daily theme rotation on.' : 'Daily theme rotation off.');
+  }
+});
 $('#theme-back').addEventListener('click', showThemeGallery);
 $('#theme-name').addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });
 $('#theme-background-upload').addEventListener('click', () => $('#theme-background-file').click());
@@ -1219,6 +1225,7 @@ $('#theme-apply').addEventListener('click', () => {
     } else {
       candidate.themes.push(theme);
       candidate.activeTheme = id;
+      candidate.dailyTheme = false;
     }
   })) { showThemeGallery(); toast('Theme saved.'); }
 });

@@ -2,6 +2,21 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.23.2] - 2026-12-03
+
+### Added
+
+- A **Rotate theme each day** checkbox in the Themes dialog controls the daily theme rotation. Turning it off keeps the active theme every day.
+
+### Fixed
+
+- The check button in the theme gallery now applies that theme immediately and turns rotation off, instead of only setting a fallback and showing "Fallback theme set." Saving or duplicating a theme also activates it.
+- Side-by-side groups with two apps now use the same tile height as single-app groups, so a two-app group no longer makes its row taller.
+
+### Migration
+
+- Project schema is now version 15. Schema 14 projects gain `dailyTheme: true`, preserving the previous always-on rotation.
+
 ## [0.23.1] - 2026-12-03
 
 ### Fixed
@@ -393,3 +408,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.22.2]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.2
 [0.23.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.23.0
 [0.23.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.23.1
+[0.23.2]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.23.2

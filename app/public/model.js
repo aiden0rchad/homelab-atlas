@@ -3,7 +3,7 @@ import { validateCustomLogos } from './custom-logos.js';
 import { validateFaviconDataUrl } from './favicon.js';
 import { isImageReference } from './uploads.js';
 
-export const SCHEMA_VERSION = 14;
+export const SCHEMA_VERSION = 15;
 export const THEMES = ['navy', 'light', 'midnight'];
 export const DENSITIES = ['comfortable', 'compact'];
 export const LIMITS = {
@@ -26,7 +26,7 @@ export const LIMITS = {
   iconSizeMin: 16,
   iconSizeMax: 64,
 };
-const LEGACY_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+const LEGACY_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 const LEGACY_BINDING_LIMIT = 1600;
 const LARGE_ICON_LABEL_LIMIT = 40;
 
@@ -44,7 +44,7 @@ export function effectiveTheme(project, date = new Date()) {
   const themes = Array.isArray(project?.themes) ? project.themes : [];
   const fallback = { id: '', css: '', background: '', backgroundScope: 'both' };
   const active = themes.find(theme => theme.id === project?.activeTheme) || themes[0] || fallback;
-  if (themes.length <= 1) return active;
+  if (themes.length <= 1 || project?.dailyTheme === false) return active;
   const ordered = [...themes].sort((left, right) => left.id.localeCompare(right.id));
   const stamp = date instanceof Date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : String(date).slice(0, 10);
   let hash = 2166136261;
@@ -95,6 +95,7 @@ export function sampleProject() {
     branding: { name: 'Homelab Atlas', tabTitle: '', favicon: '' },
     themes: [{ id: 'theme-default', label: 'Default', css: '', background: '', backgroundScope: 'both' }],
     activeTheme: 'theme-default',
+    dailyTheme: true,
     networkRow: 'top',
     vlanRow: 'top',
     layout: { mode: 'auto', cards: [] },
@@ -199,6 +200,7 @@ export function parseProject(text) {
       delete migrated.backgroundScope;
     }
     if (version < 14) delete migrated.dailyBackground;
+    if (version < 15) migrated.dailyTheme = true;
     if (version >= 5) delete migrated.discovery;
     for (const device of migrated.devices) {
       const deviceSideBySide = device.groupLayout === 'sideBySide';
@@ -260,7 +262,7 @@ function validateProjectVersion(project, version) {
     if (!object || typeof object !== 'object' || Array.isArray(object) || Object.keys(object).some(key => !allowed.includes(key))) fail(`${label} has an invalid structure.`);
   };
   if (!project || typeof project !== 'object' || Array.isArray(project)) fail('Project must be an object.');
-  const keys = ['schemaVersion', 'revision', 'title', 'subtitle', 'theme', 'columns', 'density', ...(version >= 8 ? ['favicon'] : []), ...(version >= 9 && version < 12 ? ['css', 'background'] : []), ...(version >= 9 ? ['networkRow', 'vlanRow'] : []), ...(version >= 10 ? ['branding'] : []), ...(version >= 11 && version < 12 ? ['backgroundScope'] : []), ...(version >= 12 ? ['themes', 'activeTheme'] : []), ...(version >= 12 && version < 14 ? ['dailyBackground'] : []), ...(version >= 2 ? ['layout'] : []), ...(version >= 4 ? ['customLogos'] : []), ...(version >= 5 && version < 7 ? ['discovery'] : []), 'networks', 'vlans', 'devices', 'connections'];
+  const keys = ['schemaVersion', 'revision', 'title', 'subtitle', 'theme', 'columns', 'density', ...(version >= 8 ? ['favicon'] : []), ...(version >= 9 && version < 12 ? ['css', 'background'] : []), ...(version >= 9 ? ['networkRow', 'vlanRow'] : []), ...(version >= 10 ? ['branding'] : []), ...(version >= 11 && version < 12 ? ['backgroundScope'] : []), ...(version >= 12 ? ['themes', 'activeTheme'] : []), ...(version >= 15 ? ['dailyTheme'] : []), ...(version >= 12 && version < 14 ? ['dailyBackground'] : []), ...(version >= 2 ? ['layout'] : []), ...(version >= 4 ? ['customLogos'] : []), ...(version >= 5 && version < 7 ? ['discovery'] : []), 'networks', 'vlans', 'devices', 'connections'];
   exact(project, keys, 'Project');
   if (project.schemaVersion !== version) fail(`Unsupported schema version: ${project.schemaVersion ?? 'missing'}.`);
   string(project.title, 'Title');
@@ -302,6 +304,7 @@ function validateProjectVersion(project, version) {
     }
     if (totalCss > LIMITS.themeCssTotal) fail('Theme CSS exceeds the project limit.');
     if (typeof project.activeTheme !== 'string' || !themeIds.has(project.activeTheme)) fail('Active theme is invalid.');
+    if (version >= 15 && typeof project.dailyTheme !== 'boolean') fail('Daily theme must be a boolean.');
     if (version < 14 && typeof project.dailyBackground !== 'boolean') fail('Daily background must be a boolean.');
   }
   for (const [key, maximum] of [['devices', LIMITS.devices], ['networks', LIMITS.networks], ['vlans', LIMITS.networks], ['connections', LIMITS.connections]]) {
@@ -500,7 +503,7 @@ function groupGeometry(group, width, compact, secondary, index, { inset = index 
   if (group.services.length <= 1) {
     mode = 'rows'; columns = 1; itemHeight = compact ? 52 : 58;
   } else if (group.services.length === 2) {
-    columns = 2; itemHeight = compact ? 72 : 78;
+    columns = 2; itemHeight = group.sideBySide ? (compact ? 52 : 58) : (compact ? 72 : 78);
   } else if (width < 190) {
     mode = 'rows'; columns = 1; itemHeight = compact ? 52 : 58;
   } else if (group.services.length <= 4) {
@@ -557,9 +560,10 @@ export function serviceTileGeometry(name, width, height, secondary = false, icon
   const fallbackLogoSize = compact ? 24 : (width < 90 ? 24 : 28);
   const logoSize = iconSize || fallbackLogoSize;
   const plateSize = logoSize + 6;
-  const plateY = 10;
-  const logoY = 10 + (plateSize - logoSize) / 2 + 3;
-  const textTop = plateY + plateSize + 8;
+  const short = height < 72;
+  const plateY = short ? 6 : 10;
+  const logoY = plateY + (plateSize - logoSize) / 2 + 3;
+  const textTop = plateY + plateSize + (short ? 4 : 8);
   const firstBaseline = textTop + fontSize * .8;
   return { fontSize, lineHeight, lines, firstBaseline, logoY, logoSize, plateY, plateSize, textTop, maxChars };
 }

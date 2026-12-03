@@ -27,6 +27,7 @@ test('ZIP save and import preserve service links from a legacy project', async (
   const project = sampleProject();
   project.schemaVersion = 12;
   project.dailyBackground = false;
+  delete project.dailyTheme;
   for (const device of project.devices) {
     delete device.iconSize;
     for (const group of device.groups) delete group.iconSize;

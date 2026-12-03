@@ -1,6 +1,6 @@
 # Project format
 
-**File → Save project** downloads a ZIP archive. It contains `project.json` (schema version 14), a small `manifest.json`, and every uploaded image the project references, under `uploads/`. **File → Import project** accepts that ZIP after strict validation. It also accepts legacy JSON exports from schema versions 1 through 13 as a migration path; embedded images in those files are uploaded to Atlas and replaced with upload references.
+**File → Save project** downloads a ZIP archive. It contains `project.json` (schema version 15), a small `manifest.json`, and every uploaded image the project references, under `uploads/`. **File → Import project** accepts that ZIP after strict validation. It also accepts legacy JSON exports from schema versions 1 through 14 as a migration path; embedded images in those files are uploaded to Atlas and replaced with upload references.
 
 The current project stays open if any validation or upload step fails. Atlas never writes a project back to disk in JSON form: the editable backup is the ZIP.
 
@@ -9,20 +9,20 @@ The current project stays open if any validation or upload step fails. Atlas nev
 | Entry | Required | Meaning |
 |---|---|---|
 | `project.json` | Yes | The project, at most 2 MB, matching the schema below |
-| `manifest.json` | No | `{ "format": "homelab-atlas-project", "formatVersion": 1, "schemaVersion": 14 }` |
+| `manifest.json` | No | `{ "format": "homelab-atlas-project", "formatVersion": 1, "schemaVersion": 15 }` |
 | `uploads/<sha256>.<ext>` | For each upload reference | The exact image bytes served by `/api/uploads` |
 
 `<ext>` is `png`, `jpg`, `webp`, `svg`, or `ico`. On import, Atlas uploads each included image to the destination server and rewrites the project to the returned `/api/uploads/...` reference. A referenced upload that is neither included in the ZIP nor already present on the server rejects the import. Files with unsafe names, duplicate names, encryption, unsupported compression, or a failed CRC are rejected.
 
 ## Migrating an older JSON backup
 
-A legacy JSON export is still accepted by **File → Import project**. Atlas validates it in its original schema, applies the migrations below, uploads any embedded `data:` images, and validates the result as schema version 14. There is no JSON export in the File menu, and a ZIP is the only format that preserves uploaded images without embedding them in the project text.
+A legacy JSON export is still accepted by **File → Import project**. Atlas validates it in its original schema, applies the migrations below, uploads any embedded `data:` images, and validates the result as schema version 15. There is no JSON export in the File menu, and a ZIP is the only format that preserves uploaded images without embedding them in the project text.
 
 ## Top-level fields
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schemaVersion` | integer | Must be `14` |
+| `schemaVersion` | integer | Must be `15` |
 | `revision` | integer | Browser conflict/change revision, from 0 through 1,000,000,000 |
 | `title`, `subtitle` | string | Diagram heading text, at most 120 characters each |
 | `theme` | string | `navy`, `light`, or `midnight` |
@@ -32,6 +32,7 @@ A legacy JSON export is still accepted by **File → Import project**. Atlas val
 | `branding` | object | App name, optional tab title, and optional app logo |
 | `themes` | array | 1–24 themes; each has `id`, `label`, `css`, `background`, `backgroundScope` |
 | `activeTheme` | string | ID of the theme currently applied |
+| `dailyTheme` | boolean | Rotate the active theme each day when the gallery has more than one theme |
 | `networkRow`, `vlanRow` | string | `top` or `bottom` placement for each header row |
 | `layout` | object | Device-card layout mode and saved rectangles |
 | `customLogos` | array | Reusable uploaded logos |
@@ -44,7 +45,7 @@ A legacy JSON export is still accepted by **File → Import project**. Atlas val
 
 Schema version 11 has no `discovery` field. A current file containing one is rejected as an unknown key.
 
-Each theme's `backgroundScope` is `stage`, `diagram`, or `both`. `stage` shows the image on the canvas around the diagram, `diagram` draws it behind the diagram content and into SVG/PNG exports, and `both` does both. When the gallery has more than one theme, the date selects one theme for everyone — its CSS, background image, and placement all change together; the editor and dashboard agree. With a single theme, `activeTheme` is always used. CSS is limited to 20,000 characters per theme and 120,000 in total. Older projects migrate their single CSS/background pair into one starting theme.
+Each theme's `backgroundScope` is `stage`, `diagram`, or `both`. `stage` shows the image on the canvas around the diagram, `diagram` draws it behind the diagram content and into SVG/PNG exports, and `both` does both. When `dailyTheme` is on and the gallery has more than one theme, the date selects one theme for everyone — its CSS, background image, and placement all change together; the editor and dashboard agree. When `dailyTheme` is off, or with a single theme, `activeTheme` is always used. CSS is limited to 20,000 characters per theme and 120,000 in total. Older projects migrate their single CSS/background pair into one starting theme.
 
 ## Record fields
 
@@ -78,7 +79,7 @@ Links appear only on the [dashboard](/dashboard). They are not rendered into SVG
 
 ## Migration
 
-Imports are validated in their original schema before migration, then validated again as schema version 14. The current project stays open if any step fails.
+Imports are validated in their original schema before migration, then validated again as schema version 15. The current project stays open if any step fails.
 
 | Old schema | Migration |
 |---|---|
@@ -93,7 +94,8 @@ Imports are validated in their original schema before migration, then validated 
 | 11 | Move `css`/`background`/`backgroundScope` into one theme; add `activeTheme`, `dailyBackground`, and per-service `iconSize`/`showName` |
 | 12 | Add `iconSize: 42` to devices and `iconSize: 28` to groups |
 | 13 | Remove `dailyBackground`; with more than one theme, the date now selects the whole theme instead of only its background |
-| 1–13 | Add empty service links where needed (older links are preserved), then replace every remaining legacy image data URL with an upload reference |
+| 14 | Add `dailyTheme: true`, making daily theme rotation switchable in the Themes dialog |
+| 1–14 | Add empty service links where needed (older links are preserved), then replace every remaining legacy image data URL with an upload reference |
 
 `device.iconSize` and `group.iconSize` are integers from 16 through 64 diagram units. They set the size of the icon drawn in the device card header and the group logo, respectively.
 
@@ -160,7 +162,7 @@ The group limit applies to each device array and to the whole project. Each obje
 
 ```json
 {
-  "schemaVersion": 14,
+  "schemaVersion": 15,
   "revision": 1,
   "title": "Small Lab",
   "subtitle": "Fictional example",
@@ -177,6 +179,7 @@ The group limit applies to each device array and to the whole project. Each obje
     { "id": "theme-default", "label": "Default", "css": "", "background": "", "backgroundScope": "both" }
   ],
   "activeTheme": "theme-default",
+  "dailyTheme": true,
   "networkRow": "top",
   "vlanRow": "top",
   "layout": {
