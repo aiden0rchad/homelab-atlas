@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 13,
+  "schemaVersion": 14,
   "revision": 1,
   "title": "Home Lab",
   "subtitle": "Private infrastructure · Local services · Built to last",
@@ -16,7 +16,6 @@
     { "id": "theme-default", "label": "Default", "css": "", "background": "", "backgroundScope": "both" }
   ],
   "activeTheme": "theme-default",
-  "dailyBackground": false,
   "networkRow": "top",
   "vlanRow": "top",
   "layout": {

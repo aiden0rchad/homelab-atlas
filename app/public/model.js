@@ -3,7 +3,7 @@ import { validateCustomLogos } from './custom-logos.js';
 import { validateFaviconDataUrl } from './favicon.js';
 import { isImageReference } from './uploads.js';
 
-export const SCHEMA_VERSION = 13;
+export const SCHEMA_VERSION = 14;
 export const THEMES = ['navy', 'light', 'midnight'];
 export const DENSITIES = ['comfortable', 'compact'];
 export const LIMITS = {
@@ -26,7 +26,7 @@ export const LIMITS = {
   iconSizeMin: 16,
   iconSizeMax: 64,
 };
-const LEGACY_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const LEGACY_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 const LEGACY_BINDING_LIMIT = 1600;
 const LARGE_ICON_LABEL_LIMIT = 40;
 
@@ -40,23 +40,24 @@ const palettes = {
   midnight: { bg: '#0c0b12', panel: '#14131c', card: '#191823', tile: '#111019', line: '#343143', text: '#f2f0f7', muted: '#aaa5b8', teal: '#63d7ca' },
 };
 
-export function effectiveAppearance(project, date = new Date()) {
+export function effectiveTheme(project, date = new Date()) {
   const themes = Array.isArray(project?.themes) ? project.themes : [];
-  const active = themes.find(theme => theme.id === project?.activeTheme) || themes[0] || { css: '', background: '', backgroundScope: 'both' };
-  let background = active.background || '';
-  if (project?.dailyBackground && themes.length) {
-    const candidates = [...themes].filter(theme => theme.background).sort((left, right) => left.id.localeCompare(right.id));
-    if (candidates.length) {
-      const stamp = date instanceof Date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : String(date).slice(0, 10);
-      let hash = 2166136261;
-      for (const character of stamp) {
-        hash ^= character.charCodeAt(0);
-        hash = Math.imul(hash, 16777619);
-      }
-      background = candidates[(hash >>> 0) % candidates.length].background;
-    }
+  const fallback = { id: '', css: '', background: '', backgroundScope: 'both' };
+  const active = themes.find(theme => theme.id === project?.activeTheme) || themes[0] || fallback;
+  if (themes.length <= 1) return active;
+  const ordered = [...themes].sort((left, right) => left.id.localeCompare(right.id));
+  const stamp = date instanceof Date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : String(date).slice(0, 10);
+  let hash = 2166136261;
+  for (const character of stamp) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
   }
-  return { css: active.css || '', background, scope: active.backgroundScope || 'both' };
+  return ordered[(hash >>> 0) % ordered.length];
+}
+
+export function effectiveAppearance(project, date = new Date()) {
+  const theme = effectiveTheme(project, date);
+  return { css: theme.css || '', background: theme.background || '', scope: theme.backgroundScope || 'both' };
 }
 
 export function uid(prefix) {
@@ -94,7 +95,6 @@ export function sampleProject() {
     branding: { name: 'Homelab Atlas', tabTitle: '', favicon: '' },
     themes: [{ id: 'theme-default', label: 'Default', css: '', background: '', backgroundScope: 'both' }],
     activeTheme: 'theme-default',
-    dailyBackground: false,
     networkRow: 'top',
     vlanRow: 'top',
     layout: { mode: 'auto', cards: [] },
@@ -198,6 +198,7 @@ export function parseProject(text) {
       delete migrated.background;
       delete migrated.backgroundScope;
     }
+    if (version < 14) delete migrated.dailyBackground;
     if (version >= 5) delete migrated.discovery;
     for (const device of migrated.devices) {
       const deviceSideBySide = device.groupLayout === 'sideBySide';
@@ -259,7 +260,7 @@ function validateProjectVersion(project, version) {
     if (!object || typeof object !== 'object' || Array.isArray(object) || Object.keys(object).some(key => !allowed.includes(key))) fail(`${label} has an invalid structure.`);
   };
   if (!project || typeof project !== 'object' || Array.isArray(project)) fail('Project must be an object.');
-  const keys = ['schemaVersion', 'revision', 'title', 'subtitle', 'theme', 'columns', 'density', ...(version >= 8 ? ['favicon'] : []), ...(version >= 9 && version < 12 ? ['css', 'background'] : []), ...(version >= 9 ? ['networkRow', 'vlanRow'] : []), ...(version >= 10 ? ['branding'] : []), ...(version >= 11 && version < 12 ? ['backgroundScope'] : []), ...(version >= 12 ? ['themes', 'activeTheme', 'dailyBackground'] : []), ...(version >= 2 ? ['layout'] : []), ...(version >= 4 ? ['customLogos'] : []), ...(version >= 5 && version < 7 ? ['discovery'] : []), 'networks', 'vlans', 'devices', 'connections'];
+  const keys = ['schemaVersion', 'revision', 'title', 'subtitle', 'theme', 'columns', 'density', ...(version >= 8 ? ['favicon'] : []), ...(version >= 9 && version < 12 ? ['css', 'background'] : []), ...(version >= 9 ? ['networkRow', 'vlanRow'] : []), ...(version >= 10 ? ['branding'] : []), ...(version >= 11 && version < 12 ? ['backgroundScope'] : []), ...(version >= 12 ? ['themes', 'activeTheme'] : []), ...(version >= 12 && version < 14 ? ['dailyBackground'] : []), ...(version >= 2 ? ['layout'] : []), ...(version >= 4 ? ['customLogos'] : []), ...(version >= 5 && version < 7 ? ['discovery'] : []), 'networks', 'vlans', 'devices', 'connections'];
   exact(project, keys, 'Project');
   if (project.schemaVersion !== version) fail(`Unsupported schema version: ${project.schemaVersion ?? 'missing'}.`);
   string(project.title, 'Title');
@@ -301,7 +302,7 @@ function validateProjectVersion(project, version) {
     }
     if (totalCss > LIMITS.themeCssTotal) fail('Theme CSS exceeds the project limit.');
     if (typeof project.activeTheme !== 'string' || !themeIds.has(project.activeTheme)) fail('Active theme is invalid.');
-    if (typeof project.dailyBackground !== 'boolean') fail('Daily background must be a boolean.');
+    if (version < 14 && typeof project.dailyBackground !== 'boolean') fail('Daily background must be a boolean.');
   }
   for (const [key, maximum] of [['devices', LIMITS.devices], ['networks', LIMITS.networks], ['vlans', LIMITS.networks], ['connections', LIMITS.connections]]) {
     if (!Array.isArray(project[key]) || project[key].length > maximum) fail(`Invalid or excessive ${key}.`);
@@ -457,10 +458,9 @@ export function wrapText(value, maxChars, maxLines = 2) {
 function nameGeometry(device, width, secondary, iconSize = 42) {
   const available = width - 76 - iconSize;
   const maxSize = secondary ? 28 : width < 380 ? 30 : 44;
-  const size = Math.max(22, Math.min(maxSize, available / Math.max(1, device.name.length * .55)));
+  const size = Math.max(18, Math.min(maxSize, available / Math.max(1, device.name.length * .55)));
   const maxChars = Math.max(8, Math.floor(available / (size * .55)));
-  const lines = wrapText(device.name, maxChars, 2).length;
-  return { size, maxChars, lines, lineHeight: Math.round(size * 1.05) };
+  return { size, maxChars, lines: 1, lineHeight: Math.round(size * 1.05) };
 }
 
 function hardwareMark(device, fact, index) {
@@ -497,8 +497,10 @@ function groupGeometry(group, width, compact, secondary, index, { inset = index 
   let mode = 'grid';
   let columns = width < 380 ? 3 : 4;
   let itemHeight = compact ? 72 : 78;
-  if (width < 190 || group.services.length <= 2) {
+  if (width < 190 || group.services.length <= 1) {
     mode = 'rows'; columns = 1; itemHeight = compact ? 52 : 58;
+  } else if (group.services.length === 2) {
+    columns = 2; itemHeight = compact ? 72 : 78;
   } else if (group.services.length <= 4) {
     columns = width < 380 ? group.services.length : 4;
     itemHeight = compact ? 72 : 78;
@@ -805,7 +807,7 @@ function renderCard(device, box, theme, themeName, customLogos, interactive) {
   const nameExtra = (box.name.lines - 1) * box.name.lineHeight;
   const headingX = innerX + 14;
   const role = textElement(device.role.toUpperCase(), headingX, roleY, { fill: device.accent, size: box.secondary ? 10 : 11, weight: 600, maxChars: Math.max(8, Math.floor((box.w - 70 - iconSize) / 7)) });
-  const name = textElement(device.name, headingX, nameY, { fill: theme.text, size: box.name.size, weight: 700, maxChars: box.name.maxChars, maxLines: 2, lineHeight: box.name.lineHeight });
+  const name = textElement(device.name, headingX, nameY, { fill: theme.text, size: box.name.size, weight: 700, maxChars: box.name.maxChars, maxLines: 1, lineHeight: box.name.lineHeight });
   const network = textElement(device.network, headingX, box.y + (box.secondary ? 75 : 101) + nameExtra, { fill: theme.muted, size: box.secondary ? 11 : 12, weight: 400, maxChars: Math.max(8, Math.floor((innerWidth - 14) / 7)) });
   let y = box.y + box.headerHeight;
   let hardware = '';

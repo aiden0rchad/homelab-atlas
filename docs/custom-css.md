@@ -185,6 +185,6 @@ The built-in rule uses `stroke: var(--diagram-accent)` and `stroke-width: 2.5`, 
 - CSS is limited to 20,000 characters per theme and 120,000 across all themes.
 - Only CSS text is injected; scripts and HTML are not accepted.
 - Content-Security-Policy still blocks remote scripts, frames, and external stylesheets. Use inline rules and same-origin or `data:` images only.
-- Custom CSS cannot reach into exported SVG/PNG files. Those exports contain only the diagram markup, without links, favicons, app branding, or CSS. The active theme's background image (or today's random pick) is drawn into the exported SVG when **Background placement** includes the diagram, but CSS is not.
+- Custom CSS cannot reach into exported SVG/PNG files. Those exports contain only the diagram markup, without links, favicons, app branding, or CSS. Today's theme background image is drawn into the exported SVG when its **Background placement** includes the diagram, but CSS is not.
 
 If a rule appears to do nothing, check the selector in your browser's element inspector and confirm you are editing the project you have open. If a rule breaks the layout, remove it or use undo (`Ctrl/Cmd+Z`) to restore the previous CSS text.

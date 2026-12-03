@@ -2,6 +2,25 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.23.0] - 2026-12-03
+
+### Added
+
+- When a theme gallery has more than one theme, the whole theme now rotates each day: its CSS, background image, and background placement all change together. The editor and dashboard pick the same theme for a given date. With one theme, **Use** stays in effect.
+
+### Changed
+
+- Groups with two services now use side-by-side tiles instead of stacking them vertically in a wide card.
+- Device names stay on one line, shrinking as needed and using an ellipsis for very long names; the full name remains in the tooltip.
+
+### Removed
+
+- Removed the **Random background each day** checkbox. Theme rotation is now automatic whenever more than one theme is present.
+
+### Migration
+
+- Project schema is now version 14. The `dailyBackground` field is removed; schema 1–13 projects migrate automatically.
+
 ## [0.22.2] - 2026-12-02
 
 ### Fixed
@@ -364,3 +383,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.22.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.0
 [0.22.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.1
 [0.22.2]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.22.2
+[0.23.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.23.0

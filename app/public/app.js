@@ -1,6 +1,6 @@
 import { LOGOS, customLogoEntries, logoById, logoDataUri, logoPlate, networkLogoId, searchLogos } from './catalog.js';
 import {
-  LIMITS, effectiveAppearance, emptyProject, isValidLink, layoutProject, parseProject, removeDevice, removeGroup, removeNetwork, removeService, resetAutoLayout,
+  LIMITS, effectiveAppearance, effectiveTheme, emptyProject, isValidLink, layoutProject, parseProject, removeDevice, removeGroup, removeNetwork, removeService, resetAutoLayout,
   renderProject, sampleProject, setManualCard, uid, validateProject,
 } from './model.js';
 import { createExportSnapshot } from './export.js';
@@ -455,7 +455,7 @@ function projectForm() {
       <input data-favicon-file type="file" accept="${IMAGE_ACCEPT}" hidden>
       <div class="favicon-setting">
         <span class="favicon-preview background-preview"><img data-themes-preview alt="" hidden><span data-themes-empty>None</span></span>
-        <div class="favicon-copy"><strong>Themes</strong><span>Each theme carries its own custom CSS and background image. The active theme sets the look of this project; daily random picks a gallery background by date.</span><div class="favicon-actions"><button type="button" data-open-themes>Manage themes</button></div></div>
+        <div class="favicon-copy"><strong>Themes</strong><span>Each theme carries its own custom CSS and background image. The active theme sets the look of this project; when more than one theme exists, the whole theme changes each day.</span><div class="favicon-actions"><button type="button" data-open-themes>Manage themes</button></div></div>
       </div>
     </section>
     <section class="inspector-section"><div class="section-head"><h3>VLANs</h3><button type="button" data-add-vlan>${icon('add')}VLAN</button></div><div id="vlan-list" class="vlan-list"></div></section>
@@ -1122,10 +1122,9 @@ function showThemeGallery() {
   $('#theme-gallery').hidden = false;
   $('#theme-editor').hidden = true;
   $('#theme-add').hidden = false;
-  $('#daily-background').checked = Boolean(project.dailyBackground);
-  const active = effectiveAppearance(project);
-  const today = project.themes.find(theme => theme.background && theme.background === active.background);
-  $('#theme-gallery').innerHTML = `<p class="help">Today's background: ${today ? escapeHtml(today.label) : 'none'}${project.dailyBackground ? ' (daily random is on)' : ''}</p>${project.themes.map(theme => `<article class="theme-card${theme.id === project.activeTheme ? ' active' : ''}" data-theme="${theme.id}"><div class="theme-preview"${theme.background ? ` style="background-image:linear-gradient(#0d1119aa,#0d1119aa),url('${theme.background}')"` : ''}></div><strong>${escapeHtml(theme.label)}</strong><span class="muted">${theme.background ? 'Background set' : 'No background'}${theme.css ? ' · CSS' : ''}</span><div class="theme-card-actions"><button type="button" class="mini" data-theme-activate title="${theme.id === project.activeTheme ? 'Active theme' : 'Use theme'}" aria-label="${theme.id === project.activeTheme ? 'Active theme' : 'Use theme'}"${theme.id === project.activeTheme ? ' disabled' : ''}>${icon('check')}</button><button type="button" class="mini" data-theme-edit title="Edit theme" aria-label="Edit theme">${icon('edit')}</button><button type="button" class="mini" data-theme-duplicate title="Duplicate theme" aria-label="Duplicate theme">${icon('duplicate')}</button><button type="button" class="mini danger" data-theme-delete title="Delete theme" aria-label="Delete theme"${project.themes.length <= 1 ? ' disabled' : ''}>${icon('close')}</button></div></article>`).join('')}`;
+  const today = effectiveTheme(project);
+  const rotating = project.themes.length > 1;
+  $('#theme-gallery').innerHTML = `<p class="help">${rotating ? `Today's theme: ${escapeHtml(today.label)}. The gallery rotates daily; Use applies when only one theme remains.` : `Active theme: ${escapeHtml(today.label)}.`}</p>${project.themes.map(theme => `<article class="theme-card${theme.id === today.id ? ' active' : ''}" data-theme="${theme.id}"><div class="theme-preview"${theme.background ? ` style="background-image:linear-gradient(#0d1119aa,#0d1119aa),url('${theme.background}')"` : ''}></div><strong>${escapeHtml(theme.label)}</strong><span class="muted">${theme.background ? 'Background set' : 'No background'}${theme.css ? ' · CSS' : ''}</span><div class="theme-card-actions"><button type="button" class="mini" data-theme-activate title="${theme.id === today.id ? (rotating ? "Today's theme" : 'Active theme') : 'Use theme'}" aria-label="${theme.id === today.id ? (rotating ? "Today's theme" : 'Active theme') : 'Use theme'}"${theme.id === today.id ? ' disabled' : ''}>${icon('check')}</button><button type="button" class="mini" data-theme-edit title="Edit theme" aria-label="Edit theme">${icon('edit')}</button><button type="button" class="mini" data-theme-duplicate title="Duplicate theme" aria-label="Duplicate theme">${icon('duplicate')}</button><button type="button" class="mini danger" data-theme-delete title="Delete theme" aria-label="Delete theme"${project.themes.length <= 1 ? ' disabled' : ''}>${icon('close')}</button></div></article>`).join('')}`;
 }
 
 function openThemesDialog() {
@@ -1216,13 +1215,6 @@ $('#theme-apply').addEventListener('click', () => {
     } else candidate.themes.push(theme);
   })) { showThemeGallery(); toast('Theme saved.'); }
 });
-$('#daily-background').addEventListener('change', event => {
-  if (change(candidate => { candidate.dailyBackground = event.target.checked; })) {
-    showThemeGallery();
-    toast(event.target.checked ? 'Daily background enabled.' : 'Daily background disabled.');
-  }
-});
-
 $('#back-to-logos').addEventListener('click', () => {
   if (!logoDialogState) return;
   logoDialogState.upload = null;

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { LOGOS, logoDataUri, logoPlate, networkLogoId, searchLogos } from '../../app/public/catalog.js';
 import { ICON_DATA } from '../../app/public/icon-data.js';
 import {
-  LIMITS, SCHEMA_VERSION, effectiveAppearance, ellipsize, isValidLink, layoutProject, parseProject, removeDevice, removeGroup, removeNetwork, removeService,
+  LIMITS, SCHEMA_VERSION, effectiveAppearance, effectiveTheme, ellipsize, isValidLink, layoutProject, parseProject, removeDevice, removeGroup, removeNetwork, removeService,
   renderProject, resetAutoLayout, sampleProject, serviceRowGeometry, serviceTileGeometry,
   setManualCard, snapshotManualLayout, uid, validateProject, wrapText,
 } from '../../app/public/model.js';
@@ -98,24 +98,58 @@ test('theme background placement controls the diagram image and defaults to both
   assert.equal(result.themes[0].backgroundScope, 'stage');
   assert.equal(result.themes[0].css, '.stage { color: red; }');
   assert.equal(result.activeTheme, result.themes[0].id);
-  assert.equal(result.dailyBackground, false);
+  assert.equal('dailyBackground' in result, false);
 });
 
-test('daily background picks a gallery background deterministically by date', () => {
+test('daily theme rotates the whole theme deterministically by date', () => {
   const project = sampleProject();
   project.themes = [
-    { id: 'theme-a', label: 'A', css: '', background: 'data:image/png;base64,AAAA', backgroundScope: 'both' },
-    { id: 'theme-b', label: 'B', css: '', background: 'data:image/png;base64,BBBB', backgroundScope: 'both' },
+    { id: 'theme-a', label: 'A', css: '.a {}', background: 'data:image/png;base64,AAAA', backgroundScope: 'both' },
+    { id: 'theme-b', label: 'B', css: '.b {}', background: 'data:image/png;base64,BBBB', backgroundScope: 'diagram' },
   ];
   project.activeTheme = 'theme-a';
-  project.dailyBackground = true;
   const date = new Date('2026-11-27T12:00:00Z');
-  const first = effectiveAppearance(project, date).background;
-  assert.ok(['data:image/png;base64,AAAA', 'data:image/png;base64,BBBB'].includes(first));
-  assert.equal(effectiveAppearance(project, date).background, first);
-  assert.equal(effectiveAppearance(project, new Date('2026-11-27T23:59:00Z')).background, first);
-  project.dailyBackground = false;
-  assert.equal(effectiveAppearance(project, date).background, 'data:image/png;base64,AAAA');
+  const first = effectiveTheme(project, date);
+  assert.ok(['theme-a', 'theme-b'].includes(first.id));
+  assert.equal(effectiveTheme(project, date).id, first.id);
+  assert.equal(effectiveTheme(project, new Date('2026-11-27T23:59:00Z')).id, first.id);
+  const appearance = effectiveAppearance(project, date);
+  assert.equal(appearance.css, first.css);
+  assert.equal(appearance.background, first.background);
+  assert.equal(appearance.scope, first.backgroundScope);
+  const dates = Array.from({ length: 14 }, (_, index) => `2026-12-${String(index + 1).padStart(2, '0')}`);
+  assert.ok(new Set(dates.map(day => effectiveTheme(project, new Date(`${day}T12:00:00Z`)).id)).size > 1);
+});
+
+test('a single theme ignores daily rotation', () => {
+  const project = sampleProject();
+  project.activeTheme = 'theme-default';
+  project.themes[0].css = '.only {}';
+  project.themes[0].background = 'data:image/png;base64,AAAA';
+  project.themes[0].backgroundScope = 'stage';
+  const date = new Date('2026-11-27T12:00:00Z');
+  assert.equal(effectiveTheme(project, date).id, 'theme-default');
+  const appearance = effectiveAppearance(project, date);
+  assert.equal(appearance.css, '.only {}');
+  assert.equal(appearance.background, 'data:image/png;base64,AAAA');
+  assert.equal(appearance.scope, 'stage');
+});
+
+test('schema 13 imports drop the removed daily background flag', () => {
+  const project = sampleProject();
+  project.schemaVersion = 13;
+  project.dailyBackground = true;
+  const migrated = parseProject(JSON.stringify(project));
+  assert.equal(migrated.schemaVersion, SCHEMA_VERSION);
+  assert.equal('dailyBackground' in migrated, false);
+  assert.equal(migrated.themes.length, 1);
+  assert.equal(migrated.activeTheme, 'theme-default');
+});
+
+test('schema 14 rejects the removed daily background flag', () => {
+  const project = sampleProject();
+  project.dailyBackground = true;
+  assert.throws(() => validateProject(project), /structure/);
 });
 
 test('long service names render one ellipsized line with a full-name tooltip', () => {
@@ -167,6 +201,7 @@ test('device and group icon sizes are validated', () => {
 test('schema 12 imports backfill device and group icon sizes and keep service links', () => {
   const project = sampleProject();
   project.schemaVersion = 12;
+  project.dailyBackground = false;
   project.devices[0].groups[0].services[0].link = 'https://atlas.example.test/';
   for (const device of project.devices) {
     delete device.iconSize;
@@ -630,6 +665,31 @@ test('every generated service grid keeps logos, plates, badges, and labels separ
       }
     }
   }
+});
+
+test('two-service groups use side-by-side tiles in a wide card', () => {
+  const project = sampleProject();
+  project.columns = 3;
+  const device = project.devices[1];
+  device.groups = [{ id: 'two-services', name: 'Two services', logo: '', sideBySide: false, iconSize: 28, services: device.groups[0].services.slice(0, 2) }];
+  const group = layoutProject(project).cards[1].groups[0];
+  assert.equal(group.mode, 'grid');
+  assert.equal(group.columns, 2);
+  assert.equal(group.rows, 1);
+  const svg = renderProject(project);
+  assert.equal(svg.match(new RegExp(`data-service="${device.groups[0].services[0].id}"`, 'gu')).length, 1);
+});
+
+test('long device names stay on one line', () => {
+  const project = sampleProject();
+  project.columns = 3;
+  project.devices[2].name = 'STAN LEE MIRROR';
+  project.devices[2].iconSize = 64;
+  const card = layoutProject(project).cards[2];
+  assert.equal(card.name.lines, 1);
+  const svg = renderProject(project);
+  assert.match(svg, /<tspan[^>]*>STAN LEE MIRROR<\/tspan>/u);
+  assert.doesNotMatch(svg, /<tspan[^>]*>MIRROR<\/tspan>/u);
 });
 
 test('single-service groups use bounded full-width row geometry', () => {
