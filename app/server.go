@@ -127,16 +127,24 @@ func loadStaticAssets(public fs.FS) (map[string]staticAsset, string, error) {
 		if err != nil {
 			return err
 		}
-		if name == "index.html" {
-			for _, replacement := range [][2]string{
+		var replacements [][2]string
+		switch name {
+		case "index.html":
+			replacements = [][2]string{
 				{`href="/styles.css"`, `href="` + assetPrefix + `styles.css"`},
 				{`src="/app.js"`, `src="` + assetPrefix + `app.js"`},
-			} {
-				if bytes.Count(data, []byte(replacement[0])) != 1 {
-					return fmt.Errorf("index.html must contain exactly one %s", replacement[0])
-				}
-				data = bytes.Replace(data, []byte(replacement[0]), []byte(replacement[1]), 1)
 			}
+		case "dashboard.html":
+			replacements = [][2]string{
+				{`href="/dashboard.css"`, `href="` + assetPrefix + `dashboard.css"`},
+				{`src="/dashboard.js"`, `src="` + assetPrefix + `dashboard.js"`},
+			}
+		}
+		for _, replacement := range replacements {
+			if bytes.Count(data, []byte(replacement[0])) != 1 {
+				return fmt.Errorf("%s must contain exactly one %s", name, replacement[0])
+			}
+			data = bytes.Replace(data, []byte(replacement[0]), []byte(replacement[1]), 1)
 		}
 		contentType := mime.TypeByExtension(path.Ext(name))
 		if contentType == "" {
@@ -316,7 +324,9 @@ func (server *atlasServer) serveStatic(writer http.ResponseWriter, request *http
 		return
 	}
 	cleaned := path.Clean(request.URL.Path)
-	if cleaned != request.URL.Path && !(request.URL.Path == "/" && cleaned == "/") || strings.Contains(cleaned, "\\") {
+	if request.URL.Path == "/dashboard/" {
+		cleaned = "/dashboard"
+	} else if cleaned != request.URL.Path && !(request.URL.Path == "/" && cleaned == "/") || strings.Contains(cleaned, "\\") {
 		http.NotFound(writer, request)
 		return
 	}
@@ -328,8 +338,11 @@ func (server *atlasServer) serveStatic(writer http.ResponseWriter, request *http
 		}
 		name = strings.TrimPrefix(cleaned, server.assetPrefix)
 	}
-	if name == "" {
+	switch name {
+	case "":
 		name = "index.html"
+	case "dashboard":
+		name = "dashboard.html"
 	}
 	asset, ok := server.assets[name]
 	if !ok {
