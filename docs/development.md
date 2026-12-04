@@ -34,7 +34,7 @@ npm run build:icons
 npm run check:icons
 docker compose config
 docker compose --project-directory . -f deploy/compose.release.yaml config
-python3 tools/scripts/release.py v0.23.2 --output dist
+python3 tools/scripts/release.py v0.23.3 --output dist
 ```
 
 `npm test` checks logo data, runs the Node tests, runs `go test ./...`, and runs the Python release tests. Release files go into the ignored `dist/` directory, and the release workflow checks their checksums too.
@@ -72,7 +72,7 @@ Keep the logos in the repository. Do not load them, fonts, or other images from 
 
 Project uploads are different from bundled logos. Logo uploads are decoded by the browser, converted to PNG, limited to 512px and 200,000 data-URL characters, then posted to `/api/uploads`. The project stores only the returned `/api/uploads/<sha256>.<ext>` reference. A project favicon is normalized to a square PNG no larger than 128px and uploaded the same way. An app logo uses the browser upload checks and is stored in the project's `branding` object as an upload reference, so it travels with the project ZIP and the autosaved default. Backgrounds and group logos are uploaded directly.
 
-Imports validate PNG structure, native zlib output within a fixed bound, and native browser image decoding. Projects allow 32 custom logos. Original files are limited to 2,000,000 bytes, 4096px per side, and 16 million pixels. Legacy embedded custom data URLs remain accepted for migration, with a 1,200,000-character total limit, and are uploaded to Atlas when an old JSON project is imported. A project ZIP includes every referenced upload under `uploads/`; imports upload those images to the destination server and rewrite the references.
+Imports validate PNG structure, native zlib output within a fixed bound, and native browser image decoding. Projects allow 64 custom logos. Original files are limited to 2,000,000 bytes, 4096px per side, and 16 million pixels. Legacy embedded custom data URLs remain accepted for migration, with a 1,200,000-character total limit, and are uploaded to Atlas when an old JSON project is imported. A project ZIP includes every referenced upload under `uploads/`; imports upload those images to the destination server and rewrite the references.
 
 ## Preparing a release
 

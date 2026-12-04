@@ -2,6 +2,12 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.23.3] - 2026-12-04
+
+### Changed
+
+- Raised the custom logo limit from 32 to 64. Upload size, image dimension, and total embedded image data limits are unchanged, and the project schema stays at version 15.
+
 ## [0.23.2] - 2026-12-03
 
 ### Added
@@ -409,3 +415,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.23.0]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.23.0
 [0.23.1]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.23.1
 [0.23.2]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.23.2
+[0.23.3]: https://github.com/AuthorShin/homelab-atlas/releases/tag/v0.23.3

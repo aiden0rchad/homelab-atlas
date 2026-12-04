@@ -148,7 +148,7 @@ Coordinates are integer diagram units relative to the upper-left of the device r
 | Services, total | 800 |
 | Hardware facts per device | 12 |
 | Manual card rectangles | No more than the device count |
-| Custom logos | 32 |
+| Custom logos | 64 |
 | Image reference | 1,200,000 characters |
 | Original logo upload | 2,000,000 bytes; 4096px per side; 16,000,000 pixels |
 | Background upload | 10,000,000 bytes |
