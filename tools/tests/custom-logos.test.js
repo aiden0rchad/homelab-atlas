@@ -106,7 +106,7 @@ test('SVG upload screening rejects active and external content', () => {
 test('custom logo count, total data, duplicate IDs, and ID collisions are rejected', () => {
   assert.equal(CUSTOM_LOGO_LIMITS.uploadBytes, 2_000_000);
   assert.equal(CUSTOM_LOGO_LIMITS.count, 64);
-  assert.equal(validateCustomLogos(Array.from({ length: 64 }, (_, index) => custom(`custom-${index}`))), true);
+  assert.equal(validateCustomLogos(Array.from({ length: 64 }, (_, index) => custom(`custom-${index}`))).size, 64);
   assert.throws(() => validateCustomLogos(Array.from({ length: 65 }, (_, index) => custom(`custom-${index}`))), /too many/);
   assert.throws(() => validateCustomLogos([custom(), custom()]), /collides/);
   assert.throws(() => validateCustomLogos([custom()], new Set(['custom-test'])), /collides/);
