@@ -64,6 +64,29 @@ export function keepUnreadableCopy(storage, raw) {
   try { storage.setItem(UNREADABLE_COPY_KEY, raw); return true; } catch { return false; }
 }
 
+// Decides what the editor starts with, from whatever the browser storage holds. `getStorage()` is called here, inside
+// the guard, because merely reading `window.localStorage` throws when the browser blocks storage. Returns the project to
+// show, the stored text the editor must treat as its own last save (`lastStored`, which is what tells "I wrote this"
+// from "another tab wrote this" when saving), and whether the shared project file is worth offering. Nothing is saved here.
+// - empty: the example project; nothing stored, so nothing to protect.
+// - loaded: the stored project; its raw text is ours.
+// - unreadable: the example project, and the unreadable text is first kept under its own key. Only when that copy is
+//   safe is the raw text treated as ours, so a later save or an accepted shared project may replace it without a false
+//   conflict. If the copy could not be kept, `lastStored` stays empty and the unreadable entry is still guarded.
+// - unavailable: the example project and no shared file offer, as before.
+export async function startProject({ getStorage, key, parse, verify, sample }) {
+  let storage;
+  try { storage = getStorage(); } catch (error) { return { status: 'unavailable', project: sample(), lastStored: '', error, offerShared: false }; }
+  const stored = await loadStoredProject({ storage, key, parse, verify });
+  if (stored.status === 'unavailable') return { status: 'unavailable', project: sample(), lastStored: '', error: stored.error, offerShared: false };
+  if (stored.status === 'unreadable') {
+    const kept = keepUnreadableCopy(storage, stored.raw);
+    return { status: 'unreadable', project: sample(), lastStored: '', error: stored.error, kept, offerShared: true };
+  }
+  if (stored.status === 'loaded') return { status: 'loaded', project: stored.project, lastStored: stored.raw, offerShared: true };
+  return { status: 'empty', project: sample(), lastStored: '', offerShared: true };
+}
+
 // Replaces the browser project with the shared file, safely. Nothing is touched unless every step
 // before it succeeded: confirm (only when a project already exists) -> back up the old copy ->
 // save the new project -> only then remember the file version. A refusal or any failure leaves the

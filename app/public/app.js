@@ -4,7 +4,7 @@ import {
   renderProject, sampleProject, setManualCard, uid, validateProject,
 } from './model.js';
 import { createExportSnapshot } from './export.js';
-import { adoptSharedProject, applyProjectChange, fetchSharedProject, filterInventory, keepUnreadableCopy, loadStoredProject, hasStorageConflict, pngDimensions, restoreBeforeShared, SHARED_ETAG_KEY, updateSelection } from './state.js';
+import { adoptSharedProject, applyProjectChange, fetchSharedProject, filterInventory, startProject, hasStorageConflict, pngDimensions, restoreBeforeShared, SHARED_ETAG_KEY, updateSelection } from './state.js';
 import { CUSTOM_LOGO_LIMITS, normalizeLogoUpload, verifyCustomLogoDecodes } from './custom-logos.js';
 import {
   applyDiscoveryPlan, captureProjectGuard, discoveryBinding, discoveryBindingLabel, filterDiscoveryFindings, matchDiscoveryLogo,
@@ -48,6 +48,8 @@ let gesture = null;
 let suppressDiagramClick = false;
 let saveTimer;
 let lastStored = '';
+// Reads `localStorage` only when a method is called, so a browser that blocks storage fails inside the callers' guards.
+const browserStorage = { getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) };
 let conflictRaw = '';
 let logoDialogState = null;
 let logoSelection = new Set();
@@ -173,30 +175,25 @@ function saveProject(force = false) {
 }
 
 async function loadProject() {
-  const stored = await loadStoredProject({
-    storage: localStorage,
+  const start = await startProject({
+    getStorage: () => localStorage,
     key: STORAGE_KEY,
     parse: parseProject,
     verify: loaded => verifyCustomLogoDecodes(loaded.customLogos),
+    sample: sampleProject,
   });
-  if (stored.status === 'unavailable' || stored.status === 'unreadable') {
-    project = sampleProject();
+  project = start.project;
+  lastStored = start.lastStored;
+  if (start.status === 'unavailable' || start.status === 'unreadable') {
     setSaveStatus('Not saved — storage unavailable', true);
-    const kept = stored.status === 'unreadable' && keepUnreadableCopy(localStorage, stored.raw);
-    toast(`Local project could not be loaded: ${stored.error.message}${kept ? ' — the unreadable copy was kept in this browser under its own key, so it can still be recovered by hand.' : ''}`);
+    toast(`Local project could not be loaded: ${start.error.message}${start.kept ? ' — the unreadable copy was kept in this browser under its own key, so it can still be recovered by hand.' : ''}`);
     render();
     // An unreadable copy with working storage still gets the shared file offered, as a replacement, so the user is
-    // asked first. When storage itself cannot be read the shared file is not offered, as before.
-    if (stored.status === 'unreadable') offerSharedProject({ hadStoredProject: true, startRevision: project.revision });
+    // asked first. When storage itself cannot be read the shared file is not offered.
+    if (start.offerShared) offerSharedProject({ hadStoredProject: true, startRevision: project.revision });
     return;
   }
-  const fresh = stored.status === 'empty';
-  if (fresh) {
-    project = sampleProject();
-  } else {
-    project = stored.project;
-    lastStored = stored.raw;
-  }
+  const fresh = start.status === 'empty';
   render();
   if (fresh) saveProject(); else setSaveStatus('Saved locally');
   // The editor is already usable: the shared file is fetched in the background and never awaited here.
@@ -229,7 +226,7 @@ async function offerSharedProject({ hadStoredProject, startRevision }) {
     shared: result,
     existingRaw,
     currentRaw: onScreen,
-    storage: localStorage,
+    storage: browserStorage,
     confirmReplace: () => window.confirm('A shared project file is available on the server. Replace the diagram in this browser with it?\n\nYour current diagram is kept as a backup in this browser.'),
     commit: shared => {
       const previous = project;
@@ -2064,7 +2061,7 @@ async function restoreFromBackup() {
   closeFileMenu();
   const onScreen = () => JSON.stringify({ tab: TAB_ID, data: JSON.stringify(project) });
   const outcome = await restoreBeforeShared({
-    storage: localStorage,
+    storage: browserStorage,
     currentRaw: onScreen,
     parse: parseProject,
     validate: restored => verifyCustomLogoDecodes(restored.customLogos),

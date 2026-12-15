@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { sampleProject } from '../../app/public/model.js';
-import { adoptSharedProject, BEFORE_SHARED_KEY, fetchSharedProject, keepUnreadableCopy, loadStoredProject, restoreBeforeShared, SHARED_ETAG_KEY, UNREADABLE_COPY_KEY } from '../../app/public/state.js';
+import { adoptSharedProject, BEFORE_SHARED_KEY, fetchSharedProject, hasStorageConflict, keepUnreadableCopy, loadStoredProject, restoreBeforeShared, SHARED_ETAG_KEY, startProject, UNREADABLE_COPY_KEY } from '../../app/public/state.js';
 
 function fakeResponse({ ok = true, etag = '"v1"', body = '' } = {}) {
   return { ok, headers: { get: name => (name.toLowerCase() === 'etag' ? etag : null) }, text: async () => body };
@@ -459,4 +459,59 @@ test('an edit made while the restore validates or waits for the answer is in the
   });
   assert.equal(result.status, 'restored');
   assert.deepEqual(storage.writes[0], [BEFORE_SHARED_KEY, 'V2 (edit while the confirmation is open)']);
+});
+
+// ---- startup flow (startProject), as the editor uses it ----
+
+const KEY = 'homelab-atlas.project';
+const TAB = 'tab-a';
+const parse = text => { if (!text) throw new Error('empty'); const p = JSON.parse(text); if (!p || p.format !== 'ok') throw new Error('Unsupported project'); return p; };
+const start = (getStorage) => startProject({ getStorage, key: KEY, parse: data => parse(data), verify: async () => {}, sample: () => ({ format: 'ok', sample: true }) });
+
+function memoryStorage(initial = {}, { failSet = false } = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    getItem: key => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => { if (failSet) throw new Error('quota'); data.set(key, value); },
+    data,
+  };
+}
+
+// app.js cannot be loaded under node (no DOM), so this repeats the guard of saveProject: refuse to write over
+// something this tab did not write.
+function trySave(storage, lastStored, project) {
+  if (hasStorageConflict(storage.getItem(KEY), lastStored, TAB)) return { saved: false };
+  const raw = JSON.stringify({ tab: TAB, data: JSON.stringify(project) });
+  storage.setItem(KEY, raw);
+  return { saved: true, lastStored: raw };
+}
+
+test('startup with storage the browser blocks still ends on the example project', async () => {
+  // Reading window.localStorage itself throws: it must be caught, not evaluated before the guard.
+  const blocked = () => { throw new DOMException('The operation is insecure.', 'SecurityError'); };
+  const result = await start(blocked);
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.project.sample, true);
+  assert.equal(result.lastStored, '');
+  assert.equal(result.offerShared, false, 'the shared file is not offered when storage cannot be read, as before');
+});
+
+test('startup with storage whose reads throw also ends on the example project', async () => {
+  const result = await start(() => ({ getItem: () => { throw new Error('denied'); }, setItem: () => {} }));
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.project.sample, true);
+});
+
+test('startup with nothing stored gives the example project and a shared offer', async () => {
+  const result = await start(() => memoryStorage());
+  assert.equal(result.status, 'empty');
+  assert.equal(result.lastStored, '');
+  assert.equal(result.offerShared, true);
+});
+
+test('startup with a good stored project treats its text as the last save', async () => {
+  const raw = JSON.stringify({ tab: 'tab-z', data: JSON.stringify({ format: 'ok', mine: true }) });
+  const result = await start(() => memoryStorage({ [KEY]: raw }));
+  assert.equal(result.status, 'loaded');
+  assert.equal(result.lastStored, raw);
 });
