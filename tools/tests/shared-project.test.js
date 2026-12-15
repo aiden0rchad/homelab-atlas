@@ -515,3 +515,47 @@ test('startup with a good stored project treats its text as the last save', asyn
   assert.equal(result.status, 'loaded');
   assert.equal(result.lastStored, raw);
 });
+
+test('corrupted saved JSON: the copy is kept and accepting the shared project does not end in a save conflict', async () => {
+  const corrupt = '{not json';
+  const storage = memoryStorage({ [KEY]: corrupt });
+  const result = await start(() => storage);
+  assert.equal(result.status, 'unreadable');
+  assert.equal(result.kept, true);
+  assert.equal(storage.data.get(UNREADABLE_COPY_KEY), corrupt, 'the unreadable text is safe before anything can overwrite it');
+  assert.equal(result.lastStored, corrupt, 'the stored text counts as this tab\'s own once it is kept');
+  assert.equal(result.offerShared, true);
+
+  let lastStored = result.lastStored;
+  const outcome = await adoptSharedProject({
+    shared: { project: { format: 'ok', shared: true }, etag: '"v1"' },
+    existingRaw: JSON.stringify({ tab: TAB, data: JSON.stringify(result.project) }),
+    currentRaw: () => JSON.stringify({ tab: TAB, data: JSON.stringify(result.project) }),
+    storage,
+    confirmReplace: async () => true,
+    commit: project => { const saved = trySave(storage, lastStored, project); if (saved.saved) lastStored = saved.lastStored; return saved.saved; },
+  });
+  assert.equal(outcome.status, 'adopted');
+  assert.equal(JSON.parse(JSON.parse(storage.data.get(KEY)).data).shared, true);
+});
+
+test('corrupted saved JSON: another tab writing after startup is still reported as a conflict', async () => {
+  const storage = memoryStorage({ [KEY]: '{not json' });
+  const result = await start(() => storage);
+  const otherTab = JSON.stringify({ tab: 'tab-b', data: JSON.stringify({ format: 'ok', theirs: true }) });
+  storage.setItem(KEY, otherTab);
+  assert.equal(trySave(storage, result.lastStored, { format: 'ok' }).saved, false, 'the other tab\'s work is not overwritten');
+  assert.equal(storage.data.get(KEY), otherTab);
+  assert.equal(hasStorageConflict(otherTab, result.lastStored, TAB), true);
+});
+
+test('corrupted saved JSON that cannot be kept stays guarded: nothing overwrites it', async () => {
+  const corrupt = '{not json';
+  const storage = memoryStorage({ [KEY]: corrupt }, { failSet: true });
+  const result = await start(() => storage);
+  assert.equal(result.status, 'unreadable');
+  assert.equal(result.kept, false);
+  assert.equal(result.lastStored, '', 'an unreadable entry with no safe copy is not claimed as ours');
+  assert.equal(trySave(storage, result.lastStored, { format: 'ok' }).saved, false);
+  assert.equal(storage.data.get(KEY), corrupt);
+});

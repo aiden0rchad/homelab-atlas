@@ -81,7 +81,7 @@ export async function startProject({ getStorage, key, parse, verify, sample }) {
   if (stored.status === 'unavailable') return { status: 'unavailable', project: sample(), lastStored: '', error: stored.error, offerShared: false };
   if (stored.status === 'unreadable') {
     const kept = keepUnreadableCopy(storage, stored.raw);
-    return { status: 'unreadable', project: sample(), lastStored: '', error: stored.error, kept, offerShared: true };
+    return { status: 'unreadable', project: sample(), lastStored: kept ? stored.raw : '', error: stored.error, kept, offerShared: true };
   }
   if (stored.status === 'loaded') return { status: 'loaded', project: stored.project, lastStored: stored.raw, offerShared: true };
   return { status: 'empty', project: sample(), lastStored: '', offerShared: true };
