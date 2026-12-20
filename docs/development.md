@@ -36,7 +36,7 @@ npm run check:icons
 docker compose config
 docker compose --project-directory . -f deploy/compose.release.yaml config
 docker compose --project-directory . -f compose.yaml -f deploy/compose.nmap.yaml config
-python3 tools/scripts/release.py v0.12.0 --output dist
+python3 tools/scripts/release.py v0.13.0 --output dist
 ```
 
 `npm test` checks logo data, runs the Node tests, runs `go test ./...`, and runs the Python release tests. Release files go into the ignored `dist/` directory, and the release workflow checks their checksums too.

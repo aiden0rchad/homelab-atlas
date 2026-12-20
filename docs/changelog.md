@@ -2,6 +2,29 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
+## [0.13.0] - 2026-12-20
+
+### Added
+
+- A `/dashboard` launcher view renders the project saved in this browser and refreshes when it changes.
+- Network nodes, devices, and services have an optional **Link** (`http://` or `https://`, at most 500 characters). Linked dashboard tiles and device headers open in a new tab. Links are never written into exports.
+- `ATLAS_PROJECT_FILE` lets the server offer a shared project file to every browser. The editor asks before replacing an existing diagram and keeps it as a backup for **File → Restore previous copy**.
+
+### Changed
+
+- Projects use schema version 7. Versions 1 through 6 are migrated with empty links, and discovery bindings, logos, connections, and layouts are preserved.
+
+### Fixed
+
+- The editor starts on the example project when the browser blocks storage instead of failing to render.
+- An unreadable saved project is kept under its own key, and the shared project is still offered as a replacement without a false save conflict.
+- Restore validates logos before taking its snapshot, so an edit made during the check is not lost, and a second click while restoring does nothing.
+- `/api/project` responses are always `no-store`.
+
+### Documentation
+
+- Beginner installation guides for Unraid and Docker.
+
 ## [0.12.0] - 2026-10-28
 
 ### Changed
@@ -157,3 +180,4 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.11.0]: https://github.com/aiden0rchad/homelab-atlas/releases/tag/v0.11.0
 [0.11.1]: https://github.com/aiden0rchad/homelab-atlas/releases/tag/v0.11.1
 [0.12.0]: https://github.com/aiden0rchad/homelab-atlas/releases/tag/v0.12.0
+[0.13.0]: https://github.com/aiden0rchad/homelab-atlas/releases/tag/v0.13.0

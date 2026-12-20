@@ -6,7 +6,7 @@ Start with the [FAQ](/faq) for setup, discovery, layout, and saving explanations
 
 | Symptom | Action |
 |---|---|
-| `resolve : lstat .../deploy: no such file or directory` or `deploy/Dockerfile: no such file or directory` | The root `compose.yaml` builds from the complete source tree. Replace it with the complete released [`compose.release.yaml`](https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.12.0/compose.release.yaml). See [Which Compose file?](/getting-started#which-compose-file). |
+| `resolve : lstat .../deploy: no such file or directory` or `deploy/Dockerfile: no such file or directory` | The root `compose.yaml` builds from the complete source tree. Replace it with the complete released [`compose.release.yaml`](https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.0/compose.release.yaml). See [Which Compose file?](/getting-started#which-compose-file). |
 | Cannot connect to the Docker daemon | Start Docker Desktop, or start the Linux Docker daemon and confirm your user has permission to use it. |
 | `localhost:8080` fails from a laptop | `localhost` means the laptop. Use `ATLAS_BIND=0.0.0.0` on the Docker server, recreate the container, and open `http://SERVER_IP:8080`. See [trusted LAN access](/getting-started#trusted-lan-access). |
 | Project is empty at another URL | Use the same browser profile, hostname, port, and protocol. If you changed the address, import a saved JSON backup. |
