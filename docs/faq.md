@@ -10,7 +10,7 @@ A manual diagram needs only a running Atlas server and a current browser. There 
 
 ### Why does my stack report `resolve : lstat .../deploy: no such file or directory` or `deploy/Dockerfile: no such file or directory`? {#missing-deploy-dockerfile}
 
-The root `compose.yaml` is a source-build file. It needs the complete repository, including `deploy/Dockerfile` and `app/`. A stack editor that received only that YAML cannot build it. Replace the stack contents with the complete released [`compose.release.yaml`](https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.0/compose.release.yaml), which pulls the ready-made image. See [Which Compose file?](/getting-started#which-compose-file).
+The root `compose.yaml` is a source-build file. It needs the complete repository, including `deploy/Dockerfile` and `app/`. A stack editor that received only that YAML cannot build it. Replace the stack contents with the complete released [`compose.release.yaml`](https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.1/compose.release.yaml), which pulls the ready-made image. See [Which Compose file?](/getting-started#which-compose-file).
 
 ### Why is Nmap unavailable in the released image? {#nmap-unavailable}
 
