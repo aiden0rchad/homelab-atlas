@@ -10,7 +10,7 @@ Use Unraid's Docker tab to run the published image. This is a manual container s
 | Field | Value |
 |---|---|
 | Name | `homelab-atlas` |
-| Repository | `ghcr.io/aiden0rchad/homelab-atlas:0.12.0` |
+| Repository | `ghcr.io/aiden0rchad/homelab-atlas:0.13.0` |
 | Network Type | `Bridge` |
 | Privileged | `Off` |
 
