@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { sampleProject } from '../../app/public/model.js';
-import { adoptSharedProject, BEFORE_SHARED_KEY, fetchSharedProject, restoreBeforeShared, SHARED_ETAG_KEY } from '../../app/public/state.js';
+import { adoptSharedProject, BEFORE_SHARED_KEY, fetchSharedProject, hasStorageConflict, keepUnreadableCopy, loadStoredProject, restoreBeforeShared, SHARED_ETAG_KEY, startProject, UNREADABLE_COPY_KEY } from '../../app/public/state.js';
 
 function fakeResponse({ ok = true, etag = '"v1"', body = '' } = {}) {
   return { ok, headers: { get: name => (name.toLowerCase() === 'etag' ? etag : null) }, text: async () => body };
@@ -366,4 +366,196 @@ test('if the original backup cannot be put back after a failed restore, the resu
   });
   assert.equal(result.status, 'save-failed');
   assert.equal(result.backupKept, false);
+});
+
+test('a restored project that fails validation stops the restore before asking and before touching the backup', async () => {
+  const storage = fakeStorage({ items: { [BEFORE_SHARED_KEY]: storedProject('Mine before') } });
+  let committed = false;
+  const result = await restoreBeforeShared({
+    storage, currentRaw: () => 'ON SCREEN', parse: parseStored,
+    validate: async () => { throw new Error('logo does not decode'); },
+    confirmRestore: () => { throw new Error('must not ask'); },
+    commit: async () => { committed = true; return true; },
+  });
+  assert.equal(result.status, 'unreadable');
+  assert.equal(committed, false);
+  assert.deepEqual(storage.writes, []);
+});
+
+test('the restore validates first and installs right after the screen is snapshotted', async () => {
+  const storage = fakeStorage({ items: { [BEFORE_SHARED_KEY]: storedProject('Mine before') } });
+  const order = [];
+  const result = await restoreBeforeShared({
+    storage, currentRaw: () => { order.push('snapshot'); return 'ON SCREEN'; }, parse: parseStored,
+    validate: async () => { order.push('validate'); },
+    confirmRestore: () => { order.push('confirm'); return true; },
+    commit: async () => { order.push('install'); return true; },
+  });
+  assert.equal(result.status, 'restored');
+  assert.deepEqual(order, ['validate', 'confirm', 'snapshot', 'install']);
+});
+
+const parseOk = text => ({ title: JSON.parse(text).title });
+const verifyOk = async () => {};
+
+test('nothing stored is reported as empty and nothing is written', async () => {
+  const storage = fakeStorage();
+  const result = await loadStoredProject({ storage, key: 'k', parse: parseOk, verify: verifyOk });
+  assert.equal(result.status, 'empty');
+  assert.deepEqual(storage.writes, []);
+});
+
+test('a usable stored project is loaded with the raw text it came from', async () => {
+  const raw = JSON.stringify({ tab: 't', data: JSON.stringify({ title: 'Mine' }) });
+  const result = await loadStoredProject({ storage: fakeStorage({ items: { k: raw } }), key: 'k', parse: parseOk, verify: verifyOk });
+  assert.equal(result.status, 'loaded');
+  assert.equal(result.project.title, 'Mine');
+  assert.equal(result.raw, raw);
+});
+
+test('a stored copy that cannot be used is unreadable, not unavailable, and is left alone', async () => {
+  const badJson = 'not json at all';
+  const badProject = JSON.stringify({ tab: 't', data: 'also not json' });
+  const goodButLogoFails = JSON.stringify({ tab: 't', data: JSON.stringify({ title: 'Mine' }) });
+  for (const [raw, verify] of [[badJson, verifyOk], [badProject, verifyOk], [goodButLogoFails, async () => { throw new Error('logo does not decode'); }]]) {
+    const storage = fakeStorage({ items: { k: raw } });
+    const result = await loadStoredProject({ storage, key: 'k', parse: parseOk, verify });
+    assert.equal(result.status, 'unreadable');
+    assert.ok(result.error instanceof Error);
+    assert.deepEqual(storage.writes, []);
+    assert.equal(storage.getItem('k'), raw);
+  }
+});
+
+test('a storage that cannot be read is unavailable', async () => {
+  const storage = { getItem() { throw new DOMException('denied', 'SecurityError'); }, setItem() { throw new Error('no write'); } };
+  const result = await loadStoredProject({ storage, key: 'k', parse: parseOk, verify: verifyOk });
+  assert.equal(result.status, 'unavailable');
+  assert.ok(result.error);
+});
+
+test('an unreadable stored copy is returned with its raw text so it can be kept', async () => {
+  const result = await loadStoredProject({ storage: fakeStorage({ items: { k: 'garbage' } }), key: 'k', parse: parseOk, verify: verifyOk });
+  assert.equal(result.status, 'unreadable');
+  assert.equal(result.raw, 'garbage');
+});
+
+test('keeping an unreadable copy writes only its own key, and a full storage is reported without throwing', () => {
+  const storage = fakeStorage({ items: { k: 'garbage' } });
+  assert.equal(keepUnreadableCopy(storage, 'garbage'), true);
+  assert.deepEqual(storage.writes, [[UNREADABLE_COPY_KEY, 'garbage']]);
+  assert.equal(storage.getItem('k'), 'garbage');
+  assert.equal(keepUnreadableCopy(fakeStorage({ failOn: [UNREADABLE_COPY_KEY] }), 'garbage'), false);
+});
+
+test('an edit made while the restore validates or waits for the answer is in the backup', async () => {
+  let screen = 'V0';
+  const storage = fakeStorage({ items: { [BEFORE_SHARED_KEY]: storedProject('Mine before') } });
+  const result = await restoreBeforeShared({
+    storage, currentRaw: () => screen, parse: parseStored,
+    validate: async () => { await Promise.resolve(); screen = 'V1 (edit during the validation)'; },
+    confirmRestore: () => { screen = 'V2 (edit while the confirmation is open)'; return true; },
+    commit: async () => true,
+  });
+  assert.equal(result.status, 'restored');
+  assert.deepEqual(storage.writes[0], [BEFORE_SHARED_KEY, 'V2 (edit while the confirmation is open)']);
+});
+
+// ---- startup flow (startProject), as the editor uses it ----
+
+const KEY = 'homelab-atlas.project';
+const TAB = 'tab-a';
+const parse = text => { if (!text) throw new Error('empty'); const p = JSON.parse(text); if (!p || p.format !== 'ok') throw new Error('Unsupported project'); return p; };
+const start = (getStorage) => startProject({ getStorage, key: KEY, parse: data => parse(data), verify: async () => {}, sample: () => ({ format: 'ok', sample: true }) });
+
+function memoryStorage(initial = {}, { failSet = false } = {}) {
+  const data = new Map(Object.entries(initial));
+  return {
+    getItem: key => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => { if (failSet) throw new Error('quota'); data.set(key, value); },
+    data,
+  };
+}
+
+// app.js cannot be loaded under node (no DOM), so this repeats the guard of saveProject: refuse to write over
+// something this tab did not write.
+function trySave(storage, lastStored, project) {
+  if (hasStorageConflict(storage.getItem(KEY), lastStored, TAB)) return { saved: false };
+  const raw = JSON.stringify({ tab: TAB, data: JSON.stringify(project) });
+  storage.setItem(KEY, raw);
+  return { saved: true, lastStored: raw };
+}
+
+test('startup with storage the browser blocks still ends on the example project', async () => {
+  // Reading window.localStorage itself throws: it must be caught, not evaluated before the guard.
+  const blocked = () => { throw new DOMException('The operation is insecure.', 'SecurityError'); };
+  const result = await start(blocked);
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.project.sample, true);
+  assert.equal(result.lastStored, '');
+  assert.equal(result.offerShared, false, 'the shared file is not offered when storage cannot be read, as before');
+});
+
+test('startup with storage whose reads throw also ends on the example project', async () => {
+  const result = await start(() => ({ getItem: () => { throw new Error('denied'); }, setItem: () => {} }));
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.project.sample, true);
+});
+
+test('startup with nothing stored gives the example project and a shared offer', async () => {
+  const result = await start(() => memoryStorage());
+  assert.equal(result.status, 'empty');
+  assert.equal(result.lastStored, '');
+  assert.equal(result.offerShared, true);
+});
+
+test('startup with a good stored project treats its text as the last save', async () => {
+  const raw = JSON.stringify({ tab: 'tab-z', data: JSON.stringify({ format: 'ok', mine: true }) });
+  const result = await start(() => memoryStorage({ [KEY]: raw }));
+  assert.equal(result.status, 'loaded');
+  assert.equal(result.lastStored, raw);
+});
+
+test('corrupted saved JSON: the copy is kept and accepting the shared project does not end in a save conflict', async () => {
+  const corrupt = '{not json';
+  const storage = memoryStorage({ [KEY]: corrupt });
+  const result = await start(() => storage);
+  assert.equal(result.status, 'unreadable');
+  assert.equal(result.kept, true);
+  assert.equal(storage.data.get(UNREADABLE_COPY_KEY), corrupt, 'the unreadable text is safe before anything can overwrite it');
+  assert.equal(result.lastStored, corrupt, 'the stored text counts as this tab\'s own once it is kept');
+  assert.equal(result.offerShared, true);
+
+  let lastStored = result.lastStored;
+  const outcome = await adoptSharedProject({
+    shared: { project: { format: 'ok', shared: true }, etag: '"v1"' },
+    existingRaw: JSON.stringify({ tab: TAB, data: JSON.stringify(result.project) }),
+    currentRaw: () => JSON.stringify({ tab: TAB, data: JSON.stringify(result.project) }),
+    storage,
+    confirmReplace: async () => true,
+    commit: project => { const saved = trySave(storage, lastStored, project); if (saved.saved) lastStored = saved.lastStored; return saved.saved; },
+  });
+  assert.equal(outcome.status, 'adopted');
+  assert.equal(JSON.parse(JSON.parse(storage.data.get(KEY)).data).shared, true);
+});
+
+test('corrupted saved JSON: another tab writing after startup is still reported as a conflict', async () => {
+  const storage = memoryStorage({ [KEY]: '{not json' });
+  const result = await start(() => storage);
+  const otherTab = JSON.stringify({ tab: 'tab-b', data: JSON.stringify({ format: 'ok', theirs: true }) });
+  storage.setItem(KEY, otherTab);
+  assert.equal(trySave(storage, result.lastStored, { format: 'ok' }).saved, false, 'the other tab\'s work is not overwritten');
+  assert.equal(storage.data.get(KEY), otherTab);
+  assert.equal(hasStorageConflict(otherTab, result.lastStored, TAB), true);
+});
+
+test('corrupted saved JSON that cannot be kept stays guarded: nothing overwrites it', async () => {
+  const corrupt = '{not json';
+  const storage = memoryStorage({ [KEY]: corrupt }, { failSet: true });
+  const result = await start(() => storage);
+  assert.equal(result.status, 'unreadable');
+  assert.equal(result.kept, false);
+  assert.equal(result.lastStored, '', 'an unreadable entry with no safe copy is not claimed as ours');
+  assert.equal(trySave(storage, result.lastStored, { format: 'ok' }).saved, false);
+  assert.equal(storage.data.get(KEY), corrupt);
 });
