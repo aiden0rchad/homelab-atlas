@@ -55,7 +55,7 @@ export default defineConfig({
           { text: 'Troubleshooting', link: '/troubleshooting' },
           { text: 'Project format', link: '/project-format' },
           { text: 'Releases', link: '/releases/' },
-          { text: 'v0.13.0', link: '/releases/v0.13.0' },
+          { text: 'v0.13.1', link: '/releases/v0.13.1' },
           { text: 'v0.12.0', link: '/releases/v0.12.0' },
           { text: 'v0.11.0', link: '/releases/v0.11.0' },
           { text: 'v0.10.0', link: '/releases/v0.10.0' },

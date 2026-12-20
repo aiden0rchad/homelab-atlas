@@ -2,7 +2,17 @@
 
 This file lists the notable changes in each Homelab Atlas release.
 
-## [0.13.0] - 2026-12-20
+## [0.13.1] - 2026-12-20
+
+### Security
+
+- The documentation site's build tooling uses Vite 6.4.6, which fixes [GHSA-p4f5-76q4-ffq7](https://github.com/advisories/GHSA-p4f5-76q4-ffq7). The app and container image never included Vite.
+
+### Notes
+
+- 0.13.1 is the first published 0.13 release. The `v0.13.0` tag exists, but its release workflow stopped at the documentation dependency audit before anything was published. Everything listed under 0.13.0 ships in 0.13.1.
+
+## [0.13.0] - 2026-12-20 (not published)
 
 ### Added
 
@@ -180,4 +190,5 @@ This file lists the notable changes in each Homelab Atlas release.
 [0.11.0]: https://github.com/aiden0rchad/homelab-atlas/releases/tag/v0.11.0
 [0.11.1]: https://github.com/aiden0rchad/homelab-atlas/releases/tag/v0.11.1
 [0.12.0]: https://github.com/aiden0rchad/homelab-atlas/releases/tag/v0.12.0
-[0.13.0]: https://github.com/aiden0rchad/homelab-atlas/releases/tag/v0.13.0
+[0.13.0]: https://github.com/aiden0rchad/homelab-atlas/tree/v0.13.0
+[0.13.1]: https://github.com/aiden0rchad/homelab-atlas/releases/tag/v0.13.1

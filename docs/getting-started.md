@@ -22,7 +22,7 @@ Install Docker from the [official Docker guide](https://docs.docker.com/get-star
 
 | File | What it does | Use it when |
 |---|---|---|
-| Release asset `compose.release.yaml` | Pulls the ready-made `0.13.0` image | Downloading a file or pasting into a stack manager |
+| Release asset `compose.release.yaml` | Pulls the ready-made `0.13.1` image | Downloading a file or pasting into a stack manager |
 | Repository `deploy/compose.release.yaml` | Same release-image configuration | Running from a complete repository checkout |
 | Root `compose.yaml` | Builds an image from the source tree | You cloned or extracted the complete source |
 
@@ -36,16 +36,16 @@ Install Docker from the [official Docker guide](https://docs.docker.com/get-star
    Linux or macOS:
 
    ```sh
-   curl -fsSLO https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.0/compose.release.yaml
+   curl -fsSLO https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.1/compose.release.yaml
    ```
 
    Windows PowerShell:
 
    ```powershell
-   curl.exe -fsSLO https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.0/compose.release.yaml
+   curl.exe -fsSLO https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.1/compose.release.yaml
    ```
 
-   Or open the [Compose file](https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.0/compose.release.yaml) in a browser and save it as `compose.release.yaml` in that folder.
+   Or open the [Compose file](https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.1/compose.release.yaml) in a browser and save it as `compose.release.yaml` in that folder.
 3. Start Atlas:
 
    ```sh
@@ -97,7 +97,7 @@ Generate the token with `openssl rand -hex 32`. This token protects discovery AP
 
 This path is for Portainer, Dockge, or another Docker Compose stack manager. It does not describe Docker Swarm.
 
-1. Download the complete [released `compose.release.yaml`](https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.0/compose.release.yaml).
+1. Download the complete [released `compose.release.yaml`](https://github.com/aiden0rchad/homelab-atlas/releases/download/v0.13.1/compose.release.yaml).
 2. Create a stack or project in the manager. Paste the entire file into its editor or upload it.
 3. For access from another computer, set `ATLAS_BIND=0.0.0.0` through the manager's stack environment or supported `.env` file. If using `.env`, open the existing file or create it if absent, update that key, and keep every other entry. The release file otherwise binds to `127.0.0.1`.
 4. Deploy the stack, then open `http://SERVER_IP:8080`.
@@ -107,7 +107,7 @@ Do not paste the root source-build `compose.yaml`. If the manager does not suppo
 ```yaml
 services:
   atlas:
-    image: ghcr.io/aiden0rchad/homelab-atlas:0.13.0
+    image: ghcr.io/aiden0rchad/homelab-atlas:0.13.1
     ports:
       - "8080:8080"
     read_only: true
@@ -135,7 +135,7 @@ docker run -d \
   --tmpfs /tmp:size=16m,mode=1777 \
   --cap-drop ALL \
   --security-opt no-new-privileges:true \
-  ghcr.io/aiden0rchad/homelab-atlas:0.13.0
+  ghcr.io/aiden0rchad/homelab-atlas:0.13.1
 ```
 
 For trusted-LAN access, use `-p 8080:8080` instead of the localhost mapping, then open `http://SERVER_IP:8080`. Do not use both mappings. On Windows, enter the command on one line or join the lines using PowerShell backticks instead of Unix backslashes.
@@ -148,10 +148,10 @@ docker stop homelab-atlas
 docker start homelab-atlas
 ```
 
-Before upgrading, save project JSON and choose a published target tag. For example, to pull the current `0.13.0` image and replace the container:
+Before upgrading, save project JSON and choose a published target tag. For example, to pull the current `0.13.1` image and replace the container:
 
 ```sh
-docker pull ghcr.io/aiden0rchad/homelab-atlas:0.13.0
+docker pull ghcr.io/aiden0rchad/homelab-atlas:0.13.1
 docker stop homelab-atlas
 docker rm homelab-atlas
 ```
@@ -165,7 +165,7 @@ Change the image tag in the original `docker run` command to your chosen publish
 To pin a version, open the existing `.env` beside `compose.release.yaml`, or create it if absent. Add or update `ATLAS_VERSION` and keep every other entry, including `ATLAS_BIND`, allowlists, and tokens:
 
 ```dotenv
-ATLAS_VERSION=0.13.0
+ATLAS_VERSION=0.13.1
 ```
 
 Update the version only after it is published, then run:
@@ -177,7 +177,7 @@ docker compose -f compose.release.yaml up -d
 
 Stop the release deployment with `docker compose -f compose.release.yaml down`. Save editable JSON before an update or downgrade. Atlas 0.13 uses schema version 7 and imports versions 1 through 6. It does not migrate projects backward.
 
-Tags `0.13.0` and `v0.13.0` identify this release. `0.13` follows compatible patches, `latest` follows stable releases, and a published digest never changes. See [releases](/releases/).
+Tags `0.13.1` and `v0.13.1` identify this release. `0.13` follows compatible patches, `latest` follows stable releases, and a published digest never changes. See [releases](/releases/).
 
 ## Build from source {#build-from-source}
 
@@ -189,7 +189,7 @@ cd homelab-atlas
 docker compose up --build -d
 ```
 
-To use the release ZIP, download `homelab-atlas-0.13.0.zip`, extract it with your file manager, open a terminal in the extracted `homelab-atlas-0.13.0` folder, and run the same `docker compose up --build -d` command. Stop with `docker compose down`.
+To use the release ZIP, download `homelab-atlas-0.13.1.zip`, extract it with your file manager, open a terminal in the extracted `homelab-atlas-0.13.1` folder, and run the same `docker compose up --build -d` command. Stop with `docker compose down`.
 
 Update a cloned source deployment with:
 
@@ -202,7 +202,7 @@ docker compose up --build -d
 
 Install [Go 1.26 or newer](https://go.dev/doc/install). The release ZIP contains source code and requires Go. It is not a standalone binary. Node.js, npm, and Python are not needed at runtime.
 
-1. Clone the repository or download and extract `homelab-atlas-0.13.0.zip`.
+1. Clone the repository or download and extract `homelab-atlas-0.13.1.zip`.
 2. Open a terminal in its top-level folder.
 3. Run:
 
