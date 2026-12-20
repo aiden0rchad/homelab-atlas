@@ -290,7 +290,7 @@ export function planDiscoveryMerge(project, snapshot, options, idFactory = uid) 
     if (!additions.length && !hostChoices.length) throw new Error('A new device needs a selected host or service.');
     const name = options.newDeviceName?.trim() || snapshot.source.name;
     const nmap = snapshot.format === 'homelab-atlas.nmap-discovery';
-    candidateDevice = { id: allocate('dev'), name, role: nmap ? 'Network host' : 'Docker', icon: nmap ? 'server' : 'docker', accent: nmap ? '#55d6c9' : '#2496ed', network: '', hardware: nmap ? snapshot.host.addresses.slice(0, LIMITS.hardware) : [], groups: [] };
+    candidateDevice = { id: allocate('dev'), name, role: nmap ? 'Network host' : 'Docker', icon: nmap ? 'server' : 'docker', accent: nmap ? '#55d6c9' : '#2496ed', network: '', url: '', hardware: nmap ? snapshot.host.addresses.slice(0, LIMITS.hardware) : [], groups: [] };
     candidate.devices.push(candidateDevice);
     newDevice = true;
   }
@@ -313,7 +313,7 @@ export function planDiscoveryMerge(project, snapshot, options, idFactory = uid) 
       serviceId = null;
     } else if (serviceId === null) {
       serviceId = allocate('svc');
-      candidateGroup.services.push({ id: serviceId, logo: matchDiscoveryLogo(item), name: item.name, count: item.count ?? 1 });
+      candidateGroup.services.push({ id: serviceId, logo: matchDiscoveryLogo(item), name: item.name, count: item.count ?? 1, url: '' });
     }
     candidate.discovery.bindings.push({ sourceId: snapshot.source.id, key: item.key, deviceId: candidateDevice.id, serviceId });
   }

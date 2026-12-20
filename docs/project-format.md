@@ -1,12 +1,12 @@
 # Project format
 
-**File → Save project** downloads schema-version-6 JSON. **File → Import project** accepts schema versions 1 through 5 after strict validation. Version 1 gains automatic layout, versions 1 and 2 gain empty network-logo fields, versions 1 through 3 gain an empty `customLogos` array, and versions 1 through 4 gain empty discovery bindings. A valid version-5 project keeps every Docker binding, inventory field, uploaded logo, connection, manual rectangle, and revision; only `schemaVersion` changes. Older Atlas versions cannot open schema version 6.
+**File → Save project** downloads schema-version-7 JSON. **File → Import project** accepts schema versions 1 through 6 after strict validation. Version 1 gains automatic layout, versions 1 and 2 gain empty network-logo fields, versions 1 through 3 gain an empty `customLogos` array, versions 1 through 4 gain empty discovery bindings, and versions 1 through 6 gain empty `url` link fields on networks, devices, and services. A valid version-6 project keeps every Docker and Nmap binding, inventory field, uploaded logo, connection, manual rectangle, and revision; only `schemaVersion` changes and empty links are added. Older Atlas versions cannot open schema version 7.
 
 ## Top-level fields
 
 | Field | Type | Meaning |
 |---|---|---|
-| `schemaVersion` | integer | Must be `6` |
+| `schemaVersion` | integer | Must be `7` |
 | `revision` | integer | Browser conflict/change revision, from 0 through 1,000,000,000 |
 | `title`, `subtitle` | string | Diagram heading text, at most 120 characters each |
 | `theme` | string | `navy`, `light`, or `midnight` |
@@ -24,17 +24,19 @@
 
 | Record | Exact fields |
 |---|---|
-| Network | `id`, `name`, `kind`, `accent`, `icon`, `secondaryIcon` |
+| Network | `id`, `name`, `kind`, `accent`, `icon`, `secondaryIcon`, `url` |
 | VLAN | `id`, `name`, `color` |
-| Device | `id`, `name`, `role`, `icon`, `accent`, `network`, `hardware`, `groups` |
+| Device | `id`, `name`, `role`, `icon`, `accent`, `network`, `url`, `hardware`, `groups` |
 | Group | `id`, `name`, `services` |
-| Service | `id`, `logo`, `name`, `count` |
+| Service | `id`, `logo`, `name`, `count`, `url` |
 | Connection | `id`, `from`, `to`, `label` |
 | Layout | `mode`, `cards` |
 | Layout card | `id`, `x`, `y`, `w`, `h` |
 | Custom logo | `id`, `label`, `dataUrl`, `background` |
 | Discovery | `bindings` |
 | Discovery binding | `sourceId`, `key`, `deviceId`, `serviceId` |
+
+An optional `url` holds a complete `http://` or `https://` address of at most 500 characters; an empty string means no link. The dashboard turns linked networks, device headers, and service tiles into links that open in a new tab. Links are project metadata only: they are never written into SVG or PNG exports.
 
 Colors use six-digit hexadecimal values such as `#55d6c9`. A device `icon`, service `logo`, or nonempty network logo field must exist in the bundled catalog or `customLogos`. An empty network `icon` selects the automatic kind-based mark; an empty `secondaryIcon` means no secondary mark. A service `count` must be an integer from 1 through 99.
 
@@ -66,6 +68,7 @@ Coordinates are integer diagram units relative to the upper-left of the device r
 |---|---:|
 | UTF-8 import file | 2,000,000 bytes |
 | Any text field | 120 characters |
+| Any link field | 500 characters |
 | Devices | 80 |
 | Network nodes | 30 |
 | VLAN chips | 30 |
@@ -86,7 +89,7 @@ The group limit applies to each device array and to the whole project. Each obje
 
 ```json
 {
-  "schemaVersion": 6,
+  "schemaVersion": 7,
   "revision": 1,
   "title": "Small Lab",
   "subtitle": "Fictional example",
